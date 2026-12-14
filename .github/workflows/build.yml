@@ -1,0 +1,154 @@
+name: build-apk
+on: [push, workflow_dispatch]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - name: write app files
+        run: |
+          mkdir -p www native
+          cat > package.json <<'EOF'
+          {"name":"loupgarou-app","version":"1.0.0","private":true,
+          "dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0"},
+          "devDependencies":{"@capacitor/cli":"^6.1.0"}}
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {"appId":"sh.surge.loupgarouvg","appName":"لوغارو","webDir":"www","backgroundColor":"#0a0500"}
+          EOF
+          cat > www/index.html <<'EOF'
+          <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+          <title>لوغارو</title><link rel="stylesheet" href="app.css"></head><body>
+          <div id="boot">🐺</div>
+          <div id="lged" hidden><div class="lbox"><div class="big">⚠️</div><h2 id="e-t"></h2><p id="e-p"></p><p id="e-h"></p>
+          <a href="https://loupgarouvg.netlify.app" target="_blank">netlify.app</a><a href="https://loupgarouvg.surge.sh" target="_blank">surge.sh</a></div></div>
+          <div id="app" hidden>
+           <header><button class="chip" data-go="settings">⚙ <span data-t="settings"></span></button><b id="ttl"></b></header>
+           <main>
+            <section id="home" class="tab on">
+             <div class="hero"><h1 data-t="appTitle"></h1><p data-t="tagline"></p><button class="play" data-go="multi">▶ <span data-t="play"></span></button></div>
+             <h3 data-t="recent"></h3><div id="recent"></div>
+            </section>
+            <section id="multi" class="tab"><h3>Multiplayer</h3><div class="row"><span>تواصل مع السيرفر</span><small>قريباً</small></div></section>
+            <section id="settings" class="tab"><h3 data-t="settings"></h3>
+             <label class="row">اللون <input type="color" id="s-color"></label>
+             <label class="row">الشكل <select id="s-shape"><option value="soft">ناعم</option><option value="sharp">حاد</option></select></label>
+             <label class="row">الصوت <input type="checkbox" id="s-sound"></label>
+             <label class="row">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
+             <button class="row danger" id="s-reset">إعادة الضبط</button></section>
+           </main>
+           <nav><button data-go="home" class="on">🏠<span data-t="home"></span></button><button data-go="multi">⚔<span data-t="multi"></span></button><button data-go="settings">⚙<span data-t="settings"></span></button></nav>
+          </div><script src="app.js"></script></body></html>
+          EOF
+          cat > www/app.css <<'EOF'
+          *{box-sizing:border-box;margin:0;padding:0}
+          :root{--accent:#f1c40f;--bg:#0a0500;--card:#1e1000;--border:#4a2800;--r:16px}
+          html,body{height:100%}body{background:var(--bg);color:#ecf0f1;font-family:system-ui,'Cairo',sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+          #boot{height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem}
+          [hidden]{display:none!important}
+          #app{height:100%;display:flex;flex-direction:column}
+          header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:var(--accent)}
+          .chip{background:var(--card);border:1px solid var(--border);color:#ecf0f1;border-radius:99px;padding:6px 12px}
+          main{flex:1;overflow:auto;padding:0 16px 16px}.tab{display:none}.tab.on{display:block}
+          .hero{background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid var(--border);border-radius:var(--r);padding:28px 16px;text-align:center;margin-bottom:18px}
+          .hero h1{color:var(--accent);font-size:2.2rem}.hero p{color:#95a5a6;margin:6px 0 18px}
+          .play{background:var(--accent);color:#04040e;font-weight:700;border:0;border-radius:99px;padding:12px 44px;font-size:1.1rem}
+          h3{margin:8px 0 12px}.row{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;color:inherit;font-size:1rem}
+          .danger{color:#e74c3c}
+          nav{display:flex;background:var(--card);border-top:1px solid var(--border)}
+          nav button{flex:1;background:none;border:0;color:#95a5a6;padding:10px 0;display:flex;flex-direction:column;font-size:.75rem}nav button.on{color:var(--accent)}
+          #lged{height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+          .lbox{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:380px}.lbox p{margin:10px 0;color:#bdc3c7;line-height:1.7}
+          .lbox a{display:block;color:var(--accent);margin-top:6px}.big{font-size:3rem}
+          EOF
+          cat > www/app.js <<'EOF'
+          (function(){'use strict';
+          var DOMAINS=['https://loupgarouvg.surge.sh','https://loupgarouvg.netlify.app'];
+          var FLOOR={android:9,ios:18},KEY='lg_update_cache',$=function(i){return document.getElementById(i)};
+          var ERR={
+           server:['حدث خطأ فني','المشكل: السيرفر','حاول مرة أخرى خلال وجود تحديث أو قم بإعادة تثبيت التطبيق الرسمي من loupgarouvg'],
+           offline:['حدث خطأ فني','المشكل: التطبيق بدون اتصال','حاول مرة أخرى خلال وجود تحديث أو قم بإعادة تثبيت التطبيق الرسمي من loupgarouvg'],
+           missing:['حدث خطأ فني','المشكل: ملفات ناقصة على التطبيق','حاول مرة أخرى خلال وجود تحديث أو قم بإعادة تثبيت التطبيق الرسمي من loupgarouvg'],
+           os:['إصدار غير مدعوم','المشكل: إصدار غير مدعوم من نسخة أندرويد / iOS','التطبيق يتطلب كحد أدنى iOS 18 و Android 9 (Pie). حدّث نظام أندرويد أو iOS إذا كان جهازك من قائمة المدعومين']};
+          function fail(k){var e=ERR[k];$('boot').hidden=true;$('app').hidden=true;$('lged').hidden=false;
+           $('e-t').textContent=e[0];$('e-p').textContent=e[1];$('e-h').textContent=e[2];}
+          function osOk(){var u=navigator.userAgent,m;
+           if((m=u.match(/Android (\d+)/)))return +m[1]>=FLOOR.android;
+           if((m=u.match(/OS (\d+)[_\d]* like Mac/)))return +m[1]>=FLOOR.ios;
+           return true;}
+          function get(url){var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);
+           return fetch(url,{cache:'no-store',signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r})}
+          function parse(txt){var s=txt.replace(/^\s*(window\.)?LG_UPDATE\s*=\s*/,'').replace(/;\s*$/,'');return JSON.parse(s)}
+          function valid(u){try{return u&&u.version!=null&&['accent','bg','card','border'].every(function(k){return u.theme[k]})&&
+           ['appTitle','tagline','play','recent','home','multi','settings'].every(function(k){return u.texts[k]})&&u.icon}catch(e){return false}}
+          function load(i){ if(i>=DOMAINS.length)return Promise.reject('net');
+           return get(DOMAINS[i]+'/update.js?t='+Date.now()).then(function(r){return r.text().then(function(t){return{d:DOMAINS[i],t:t}})})
+            .catch(function(){return load(i+1)})}
+          function apply(u,d){
+           var r=document.documentElement.style,t=u.theme,o=localStorage.getItem('lg_siteColor');
+           r.setProperty('--accent',o||t.accent);r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--border',t.border);
+           r.setProperty('--r',(localStorage.getItem('lg_shape')||t.shape)==='sharp'?'4px':'16px');
+           document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=u.texts[e.dataset.t]});
+           $('ttl').textContent=u.texts.appTitle;
+           var s=localStorage.getItem('lg_shape')||t.shape;$('s-shape').value=s;$('s-color').value=o||t.accent;
+           $('s-sound').checked=localStorage.getItem('lg_sound')!=='false';$('s-vol').value=localStorage.getItem('lg_volume')||70;
+           $('boot').hidden=true;$('lged').hidden=true;$('app').hidden=false;
+           syncIcon(u,d);}
+          function syncIcon(u,d){
+           var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LGIcon;if(!P||localStorage.getItem('lg_iconv')==u.version)return;
+           get(d+'/'+u.icon).then(function(r){return r.blob()}).then(function(b){var f=new FileReader();
+            f.onload=function(){P.setIcon({data:f.result}).then(function(){localStorage.setItem('lg_iconv',u.version)}).catch(function(){})};f.readAsDataURL(b)}).catch(function(){})}
+          function go(id){document.querySelectorAll('.tab').forEach(function(e){e.classList.toggle('on',e.id===id)});
+           document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.go===id)})}
+          document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+          $('s-color').oninput=function(){localStorage.setItem('lg_siteColor',this.value);document.documentElement.style.setProperty('--accent',this.value)};
+          $('s-shape').onchange=function(){localStorage.setItem('lg_shape',this.value);document.documentElement.style.setProperty('--r',this.value==='sharp'?'4px':'16px')};
+          $('s-sound').onchange=function(){localStorage.setItem('lg_sound',this.checked)};
+          $('s-vol').oninput=function(){localStorage.setItem('lg_volume',this.value)};
+          $('s-reset').onclick=function(){Object.keys(localStorage).filter(function(k){return k.indexOf('lg_')===0&&k!==KEY}).forEach(function(k){localStorage.removeItem(k)});location.reload()};
+          function start(){
+           if(!osOk())return fail('os');
+           load(0).then(function(x){var u;try{u=parse(x.t)}catch(e){return fail('missing')}
+             if(!valid(u))return fail('missing');
+             localStorage.setItem(KEY,JSON.stringify({u:u,d:x.d}));apply(u,x.d)},
+            function(){var c;try{c=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+             if(c&&valid(c.u))return apply(c.u,c.d);
+             fail(navigator.onLine?'server':'offline')})}
+          start();})();
+          EOF
+          cat > native/LGIconPlugin.java <<'EOF'
+          package sh.surge.loupgarouvg;
+          import android.content.*;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.Icon;import android.util.Base64;
+          import com.getcapacitor.*;import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name="LGIcon")
+          public class LGIconPlugin extends Plugin{
+           @PluginMethod public void setIcon(PluginCall call){
+            try{String d=call.getString("data");byte[] b=Base64.decode(d.substring(d.indexOf(',')+1),Base64.DEFAULT);
+             Bitmap bm=BitmapFactory.decodeByteArray(b,0,b.length);Context c=getContext();
+             ShortcutManager sm=c.getSystemService(ShortcutManager.class);
+             if(!sm.isRequestPinShortcutSupported()){call.reject("unsupported");return;}
+             Intent i=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());i.setAction(Intent.ACTION_MAIN);
+             sm.requestPinShortcut(new ShortcutInfo.Builder(c,"lg_main").setShortLabel("لوغارو").setIcon(Icon.createWithBitmap(bm)).setIntent(i).build(),null);
+             call.resolve();}catch(Exception e){call.reject(e.getMessage());}}}
+          EOF
+          cat > native/MainActivity.java <<'EOF'
+          package sh.surge.loupgarouvg;
+          import android.os.Bundle;import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity{
+           @Override public void onCreate(Bundle s){registerPlugin(LGIconPlugin.class);super.onCreate(s);}}
+          EOF
+      - name: build android project
+        run: |
+          npm install
+          npx cap add android
+          cp native/*.java android/app/src/main/java/sh/surge/loupgarouvg/
+          sed -i 's/minSdkVersion = .*/minSdkVersion = 28/' android/variables.gradle
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: loupgarou-apk, path: android/app/build/outputs/apk/debug/*.apk}
