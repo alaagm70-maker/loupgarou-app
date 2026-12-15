@@ -190,7 +190,7 @@ jobs:
           g,W=function(ms){return new Promise(function(r,j){setTimeout(function(){g&&g.stop?j('stop'):r()},ms)})},
           rnd=function(a){return a[Math.random()*a.length|0]},
           shuf=function(a){a=a.slice();for(var i=a.length;i>1;){var j=Math.random()*i--|0,t=a[i];a[i]=a[j];a[j]=t}return a},
-          NM='ياسين أمين كريم سفيان وليد رضا حمزة إلياس بلال مراد سمير هشام عادل يوسف أيوب مهدي ليلى سارة إيمان نسرين مريم هاجر أمينة سلمى ريم خديجة آية وردة سهام لينة'.split(' '),
+          NM='بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت بوت '.split(' '),
           AV='🧔 👩 👨 🧑 👱 🧓 👵 🧕 👴 🧑‍🦱 👩‍🦰 🧑‍🦳'.split(' '),
           R={wolf:['🐺','ذئب'],vil:['🧑‍🌾','قروي'],seer:['🔮','العرّافة'],doc:['🩺','الطبيب'],hunt:['🏹','الصياد']},
           INFO={wolf:'اقتل قرويّاً كل ليلة دون أن يكشفوك',vil:'اكشف الذئاب وصوّت عليهم',seer:'اكشف هوية لاعب كل ليلة',doc:'احمِ لاعباً كل ليلة من الذئاب',hunt:'إذا متّ تصطحب معك لاعباً'},
