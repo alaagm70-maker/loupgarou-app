@@ -14,7 +14,7 @@ jobs:
           mkdir -p www native
           cat > package.json <<'EOF'
           {"name":"loupgarou-app","version":"1.0.0","private":true,
-          "dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0"},
+          "dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0","@capacitor/ios":"^6.1.0"},
           "devDependencies":{"@capacitor/cli":"^6.1.0"}}
           EOF
           cat > capacitor.config.json <<'EOF'
@@ -24,47 +24,85 @@ jobs:
           <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
           <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
           <title>لوغارو</title><link rel="stylesheet" href="app.css"></head><body>
+          <div class="bg"><i></i><i></i><i></i></div>
           <div id="boot">🐺</div>
-          <div id="lged" hidden><div class="lbox"><div class="big">⚠️</div><h2 id="e-t"></h2><p id="e-p"></p><p id="e-h"></p>
+          <div id="lged" hidden><div class="lbox glass"><div class="big">⚠️</div><h2 id="e-t"></h2><p id="e-p"></p><p id="e-h"></p>
           <a href="https://loupgarouvg.netlify.app" target="_blank">netlify.app</a><a href="https://loupgarouvg.surge.sh" target="_blank">surge.sh</a></div></div>
           <div id="app" hidden>
-           <header><button class="chip" data-go="settings">⚙ <span data-t="settings"></span></button><b id="ttl"></b></header>
+           <header><button class="chip glass" data-go="settings">⚙ <span data-t="settings"></span></button><b id="ttl"></b></header>
            <main>
             <section id="home" class="tab on">
-             <div class="hero"><h1 data-t="appTitle"></h1><p data-t="tagline"></p><button class="play" data-go="multi">▶ <span data-t="play"></span></button></div>
+             <div class="hero glass"><div class="orb">🐺</div><h1 data-t="appTitle"></h1><p data-t="tagline"></p><button class="play" id="play">▶ <span data-t="play"></span></button><small>أوفلاين ضد البوتات · حتى 30 لاعباً</small></div>
              <h3 data-t="recent"></h3><div id="recent"></div>
             </section>
-            <section id="multi" class="tab"><h3>Multiplayer</h3><div class="row"><span>تواصل مع السيرفر</span><small>قريباً</small></div></section>
+            <section id="multi" class="tab"><h3>Multiplayer</h3><div class="row glass"><span>اللعب مع الأصدقاء</span><small>قريباً</small></div></section>
             <section id="settings" class="tab"><h3 data-t="settings"></h3>
-             <label class="row">اللون <input type="color" id="s-color"></label>
-             <label class="row">الشكل <select id="s-shape"><option value="soft">ناعم</option><option value="sharp">حاد</option></select></label>
-             <label class="row">الصوت <input type="checkbox" id="s-sound"></label>
-             <label class="row">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
-             <button class="row danger" id="s-reset">إعادة الضبط</button></section>
+             <label class="row glass">اللون <input type="color" id="s-color"></label>
+             <label class="row glass">الشكل <select id="s-shape"><option value="soft">ناعم</option><option value="sharp">حاد</option></select></label>
+             <label class="row glass">الصوت <input type="checkbox" id="s-sound"></label>
+             <label class="row glass">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
+             <button class="row glass danger" id="s-reset">إعادة الضبط</button></section>
            </main>
-           <nav><button data-go="home" class="on">🏠<span data-t="home"></span></button><button data-go="multi">⚔<span data-t="multi"></span></button><button data-go="settings">⚙<span data-t="settings"></span></button></nav>
-          </div><script src="app.js"></script></body></html>
+           <nav class="glass"><button data-go="home" class="on">🏠<span data-t="home"></span></button><button data-go="multi">⚔<span data-t="multi"></span></button><button data-go="settings">⚙<span data-t="settings"></span></button></nav>
+          </div><script src="app.js"></script><script src="game.js"></script></body></html>
           EOF
           cat > www/app.css <<'EOF'
-          *{box-sizing:border-box;margin:0;padding:0}
-          :root{--accent:#f1c40f;--bg:#0a0500;--card:#1e1000;--border:#4a2800;--r:16px}
-          html,body{height:100%}body{background:var(--bg);color:#ecf0f1;font-family:system-ui,'Cairo',sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-          #boot{height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem}
+          *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+          :root{--accent:#f1c40f;--bg:#0a0500;--card:#1e1000;--border:#4a2800;--r:18px}
+          html,body{height:100%;overflow:hidden}
+          body{background:radial-gradient(120% 80% at 50% 0,var(--card),var(--bg));color:#fff;font-family:system-ui,'Cairo',sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
           [hidden]{display:none!important}
-          #app{height:100%;display:flex;flex-direction:column}
-          header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:var(--accent)}
-          .chip{background:var(--card);border:1px solid var(--border);color:#ecf0f1;border-radius:99px;padding:6px 12px}
-          main{flex:1;overflow:auto;padding:0 16px 16px}.tab{display:none}.tab.on{display:block}
-          .hero{background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid var(--border);border-radius:var(--r);padding:28px 16px;text-align:center;margin-bottom:18px}
-          .hero h1{color:var(--accent);font-size:2.2rem}.hero p{color:#95a5a6;margin:6px 0 18px}
-          .play{background:var(--accent);color:#04040e;font-weight:700;border:0;border-radius:99px;padding:12px 44px;font-size:1.1rem}
-          h3{margin:8px 0 12px}.row{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;color:inherit;font-size:1rem}
-          .danger{color:#e74c3c}
-          nav{display:flex;background:var(--card);border-top:1px solid var(--border)}
-          nav button{flex:1;background:none;border:0;color:#95a5a6;padding:10px 0;display:flex;flex-direction:column;font-size:.75rem}nav button.on{color:var(--accent)}
-          #lged{height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
-          .lbox{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px;max-width:380px}.lbox p{margin:10px 0;color:#bdc3c7;line-height:1.7}
-          .lbox a{display:block;color:var(--accent);margin-top:6px}.big{font-size:3rem}
+          .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+          .bg i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.42;animation:fl 18s ease-in-out infinite alternate}
+          .bg i:nth-child(1){background:var(--accent);top:-22%;right:-20%}.bg i:nth-child(2){background:#c0392b;bottom:-25%;left:-25%;animation-duration:23s}
+          .bg i:nth-child(3){background:#6c3cff;top:30%;left:20%;animation-duration:29s;opacity:.28}
+          @keyframes fl{to{transform:translate(-12vmax,10vmax) scale(1.25) rotate(40deg)}}
+          .glass{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.05));backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 20px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.45);border-radius:var(--r)}
+          .glass::before{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);animation:sh 7s infinite;pointer-events:none}
+          @keyframes sh{0%,70%{left:-60%}100%{left:130%}}
+          #boot{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;animation:pul 1.4s infinite}
+          #app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+          header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:var(--accent);text-shadow:0 0 16px var(--accent)}
+          .chip{color:#fff;padding:7px 14px;border-radius:99px;font:inherit;cursor:pointer}
+          main{flex:1;overflow:auto;padding:0 14px 14px}.tab{display:none}.tab.on{display:block;animation:fi .45s}
+          .hero{padding:26px 16px;text-align:center;margin-bottom:18px}
+          .orb{font-size:3.4rem;width:96px;height:96px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.7),rgba(255,255,255,.08) 60%);border:1px solid rgba(255,255,255,.4);box-shadow:0 0 40px var(--accent),inset 0 -10px 20px rgba(0,0,0,.3);animation:mo 7s ease-in-out infinite,fy 4s ease-in-out infinite}
+          @keyframes mo{0%,100%{border-radius:50% 50% 50% 50%}33%{border-radius:58% 42% 46% 54%}66%{border-radius:44% 56% 54% 46%}}
+          @keyframes fy{50%{transform:translateY(-8px)}}
+          .hero h1{color:var(--accent);font-size:2.2rem;text-shadow:0 0 22px var(--accent)}.hero p{color:#e0d8c8;margin:6px 0 18px}.hero small{display:block;margin-top:10px;color:#bbb}
+          .play{background:linear-gradient(180deg,#fff3,#0002),var(--accent);color:#04040e;font-weight:800;border:1px solid #fff8;border-radius:99px;padding:13px 50px;font-size:1.15rem;box-shadow:0 0 26px var(--accent),inset 0 2px 0 #fff9;animation:pul 2.2s infinite;cursor:pointer}
+          .play:active,.gb:active{transform:scale(.94)}
+          @keyframes pul{50%{transform:scale(1.05);filter:brightness(1.15)}}
+          @keyframes fi{from{opacity:0;transform:translateY(10px)}}
+          h3{margin:8px 0 12px}
+          .row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-bottom:10px;color:inherit;font-size:1rem;animation:fi .5s both}
+          .tg{padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700}.tg.g{background:#2ecc7155}.tg.r{background:#e74c3c55}
+          .danger{color:#ff7b6b}
+          nav{display:flex;margin:0 12px 10px;border-radius:99px}
+          nav button{flex:1;background:none;border:0;color:#cfc8b8;padding:10px 0;display:flex;flex-direction:column;font-size:.74rem;align-items:center;transition:.3s}nav button.on{color:var(--accent);text-shadow:0 0 12px var(--accent);transform:translateY(-3px)}
+          #lged{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+          .lbox{padding:24px;max-width:380px}.lbox p{margin:10px 0;color:#ddd;line-height:1.7}.lbox a{display:block;color:var(--accent);margin-top:6px}.big{font-size:3rem}
+          .ff{position:fixed;bottom:-12px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:up linear infinite;z-index:1;pointer-events:none}
+          @keyframes up{to{transform:translate(30px,-110vh);opacity:0}}
+          /* ===== اللعبة ===== */
+          #game{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);transition:background 1.4s;text-shadow:0 1px 6px #0008}
+          #game.night{background:linear-gradient(#04061a,#14123a 60%,#2a1040)}#game.day{background:linear-gradient(#5aa9ff,#ffcf8a 70%,#ff9a56)}
+          .gtop{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+          #gph{font-size:1.6rem;animation:fy 3s infinite}.gb{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:9px 18px;font:inherit;cursor:pointer;backdrop-filter:blur(8px);transition:.2s}
+          .gb.pr{background:var(--accent);color:#04040e;font-weight:700;text-shadow:none}
+          #gp{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;overflow:auto;flex:1;align-content:start;padding:2px}
+          .pc{padding:8px 3px;text-align:center;font-size:.72rem;animation:pop .5s both;transition:.4s;border-radius:14px}
+          .pc .av{font-size:1.9rem;display:block}.pc.x{filter:grayscale(1) brightness(.55);animation:shk .5s}.pc.me{outline:2px solid #fff8}
+          .pc.pk{outline:2px solid var(--accent);animation:pul 1s infinite;cursor:pointer}
+          .vb{position:absolute;top:3px;left:3px;background:#e74c3c;border-radius:99px;min-width:20px;font-weight:700;animation:pop .3s}
+          @keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes shk{20%{transform:translateX(-6px) rotate(-4deg)}60%{transform:translateX(6px) rotate(4deg)}}
+          #glog{height:25vh;overflow:auto;padding:10px;font-size:.85rem;line-height:1.75}#glog div{animation:fi .4s}#glog .d{color:#ff9d8f}#glog .n{color:#bcd}
+          #gact{padding:12px;text-align:center;min-height:68px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
+          #game.setup>:not(.gtop):not(#gset){display:none}#gset{padding:24px;text-align:center;margin:auto 0}#gset input{width:100%;margin:16px 0}#gset .big{font-size:2.6rem}
+          .rv{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0009;padding:20px}
+          .fc{padding:26px;text-align:center;max-width:340px;animation:flip .8s both}.fc .big{font-size:4rem}.fc p{margin:8px 0;line-height:1.7}
+          @keyframes flip{from{transform:rotateY(90deg) scale(.5);opacity:0}}
+          .cf{position:absolute;top:-30px;font-size:1.6rem;animation:cfa linear forwards;pointer-events:none}@keyframes cfa{to{transform:translateY(105vh) rotate(540deg)}}
           EOF
           cat > www/app.js <<'EOF'
           (function(){'use strict';
@@ -77,18 +115,24 @@ jobs:
            os:['إصدار غير مدعوم','المشكل: إصدار غير مدعوم من نسخة أندرويد / iOS','التطبيق يتطلب كحد أدنى iOS 18 و Android 9 (Pie). حدّث نظام أندرويد أو iOS إذا كان جهازك من قائمة المدعومين']};
           function fail(k){var e=ERR[k];$('boot').hidden=true;$('app').hidden=true;$('lged').hidden=false;
            $('e-t').textContent=e[0];$('e-p').textContent=e[1];$('e-h').textContent=e[2];}
+
           function osOk(){var u=navigator.userAgent,m;
            if((m=u.match(/Android (\d+)/)))return +m[1]>=FLOOR.android;
            if((m=u.match(/OS (\d+)[_\d]* like Mac/)))return +m[1]>=FLOOR.ios;
            return true;}
+
           function get(url){var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);
            return fetch(url,{cache:'no-store',signal:c.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r})}
+
+          // update.js يُقرأ كبيانات فقط (JSON) ولا يُنفَّذ أبداً
           function parse(txt){var s=txt.replace(/^\s*(window\.)?LG_UPDATE\s*=\s*/,'').replace(/;\s*$/,'');return JSON.parse(s)}
           function valid(u){try{return u&&u.version!=null&&['accent','bg','card','border'].every(function(k){return u.theme[k]})&&
            ['appTitle','tagline','play','recent','home','multi','settings'].every(function(k){return u.texts[k]})&&u.icon}catch(e){return false}}
+
           function load(i){ if(i>=DOMAINS.length)return Promise.reject('net');
            return get(DOMAINS[i]+'/update.js?t='+Date.now()).then(function(r){return r.text().then(function(t){return{d:DOMAINS[i],t:t}})})
             .catch(function(){return load(i+1)})}
+
           function apply(u,d){
            var r=document.documentElement.style,t=u.theme,o=localStorage.getItem('lg_siteColor');
            r.setProperty('--accent',o||t.accent);r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--border',t.border);
@@ -99,10 +143,12 @@ jobs:
            $('s-sound').checked=localStorage.getItem('lg_sound')!=='false';$('s-vol').value=localStorage.getItem('lg_volume')||70;
            $('boot').hidden=true;$('lged').hidden=true;$('app').hidden=false;
            syncIcon(u,d);}
-          function syncIcon(u,d){
+
+          function syncIcon(u,d){ // يغيّر الأيقونة فقط عند تغيّر النسخة
            var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LGIcon;if(!P||localStorage.getItem('lg_iconv')==u.version)return;
            get(d+'/'+u.icon).then(function(r){return r.blob()}).then(function(b){var f=new FileReader();
             f.onload=function(){P.setIcon({data:f.result}).then(function(){localStorage.setItem('lg_iconv',u.version)}).catch(function(){})};f.readAsDataURL(b)}).catch(function(){})}
+
           function go(id){document.querySelectorAll('.tab').forEach(function(e){e.classList.toggle('on',e.id===id)});
            document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.go===id)})}
           document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
@@ -111,15 +157,107 @@ jobs:
           $('s-sound').onchange=function(){localStorage.setItem('lg_sound',this.checked)};
           $('s-vol').oninput=function(){localStorage.setItem('lg_volume',this.value)};
           $('s-reset').onclick=function(){Object.keys(localStorage).filter(function(k){return k.indexOf('lg_')===0&&k!==KEY}).forEach(function(k){localStorage.removeItem(k)});location.reload()};
+
           function start(){
            if(!osOk())return fail('os');
            load(0).then(function(x){var u;try{u=parse(x.t)}catch(e){return fail('missing')}
              if(!valid(u))return fail('missing');
              localStorage.setItem(KEY,JSON.stringify({u:u,d:x.d}));apply(u,x.d)},
             function(){var c;try{c=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-             if(c&&valid(c.u))return apply(c.u,c.d);
+             if(c&&valid(c.u))return apply(c.u,c.d);          // بدون اتصال لكن عندنا آخر نسخة صالحة
              fail(navigator.onLine?'server':'offline')})}
           start();})();
+          EOF
+          cat > www/game.js <<'EOF'
+          (function(){'use strict';
+          var $=function(i){return document.getElementById(i)},
+          E=function(c,h){var e=document.createElement('div');e.className=c||'';if(h!=null)e.innerHTML=h;return e},
+          g,W=function(ms){return new Promise(function(r,j){setTimeout(function(){g&&g.stop?j('stop'):r()},ms)})},
+          rnd=function(a){return a[Math.random()*a.length|0]},
+          shuf=function(a){a=a.slice();for(var i=a.length;i>1;){var j=Math.random()*i--|0,t=a[i];a[i]=a[j];a[j]=t}return a},
+          NM='ياسين أمين كريم سفيان وليد رضا حمزة إلياس بلال مراد سمير هشام عادل يوسف أيوب مهدي ليلى سارة إيمان نسرين مريم هاجر أمينة سلمى ريم خديجة آية وردة سهام لينة'.split(' '),
+          AV='🧔 👩 👨 🧑 👱 🧓 👵 🧕 👴 🧑‍🦱 👩‍🦰 🧑‍🦳'.split(' '),
+          R={wolf:['🐺','ذئب'],vil:['🧑‍🌾','قروي'],seer:['🔮','العرّافة'],doc:['🩺','الطبيب'],hunt:['🏹','الصياد']},
+          INFO={wolf:'اقتل قرويّاً كل ليلة دون أن يكشفوك',vil:'اكشف الذئاب وصوّت عليهم',seer:'اكشف هوية لاعب كل ليلة',doc:'احمِ لاعباً كل ليلة من الذئاب',hunt:'إذا متّ تصطحب معك لاعباً'},
+          T=[function(n){return 'أشك في '+n+'، تصرّفاته مريبة 🤨'},function(n){return n+' صامت أكثر من اللازم!'},function(n){return 'صوّتوا على '+n+' واتبعوني 👀'},function(n){return 'لا أثق في '+n+' أبداً'},function(n){return 'برأيي '+n+' هو الذئب 🐺'}];
+          var AC;function snd(f,d,t,s){if(localStorage.getItem('lg_sound')==='false')return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),n=AC.createGain(),v=(localStorage.getItem('lg_volume')||70)/400,c=AC.currentTime;o.type=t||'sine';o.frequency.setValueAtTime(f,c);if(s)o.frequency.exponentialRampToValueAtTime(s,c+d);n.gain.setValueAtTime(v,c);n.gain.exponentialRampToValueAtTime(.0001,c+d);o.connect(n);n.connect(AC.destination);o.start();o.stop(c+d)}catch(e){}}
+          function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+          function wpick(c,wf){var t=0,w=c.map(function(p){var x=wf(p);t+=x;return x}),r=Math.random()*t;for(var i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[c.length-1]}
+          var G=E('');G.id='game';G.hidden=true;
+          G.innerHTML='<div class="gtop glass"><button class="gb" id="gx">✕</button><b id="gst"></b><span id="gph">🐺</span></div>'+
+           '<div id="gset" class="glass"><div class="big">🐺</div><h2>لعبة جديدة</h2><p>عدد اللاعبين (أنت + بوتات)</p><h1 id="gn" style="color:var(--accent)">12</h1><input type="range" id="gr" min="5" max="30" value="12"><button class="gb pr" id="gs">▶ ابدأ</button></div>'+
+           '<div id="gp"></div><div id="glog" class="glass"></div><div id="gact" class="glass"></div>';
+          document.body.appendChild(G);
+          $('gr').oninput=function(){$('gn').textContent=this.value};
+          $('gs').onclick=function(){G.classList.remove('setup');start(+$('gr').value)};
+          $('gx').onclick=function(){if(g)g.stop=true;G.hidden=true;hist()};
+          function openSetup(){if(g)g.stop=true;G.hidden=false;G.className='setup night';$('gst').textContent='';$('gph').textContent='🐺'}
+          function say(h,c){var l=$('glog'),d=E(c,h);l.appendChild(d);l.scrollTop=l.scrollHeight}
+          function phase(p){G.className=p;$('gph').textContent=p==='night'?'🌙':'☀️';$('gst').textContent=(p==='night'?'الليلة ':'اليوم ')+g.rd}
+          function alive(){return g.p.filter(function(p){return p.al})}
+          function upd(){g.p.forEach(function(p){p.el.classList.toggle('x',!p.al);p.el.querySelector('.nm').textContent=p.n+(p.al?'':' '+R[p.r][0])})}
+          function pick(msg,ok,skip){return new Promise(function(res){var a=$('gact');a.innerHTML='<p>'+msg+'</p>'+(skip?'<button class="gb" id="sk">'+skip+'</button>':'');
+           g.p.forEach(function(p){if(ok(p)){p.el.classList.add('pk');p.el.onclick=function(){done(p.i)}}});
+           if(skip)$('sk').onclick=function(){done(-1)};
+           function done(i){g.p.forEach(function(q){q.el.classList.remove('pk');q.el.onclick=null});a.innerHTML='';res(i)}})}
+          function ok1(msg,b){return new Promise(function(res){var a=$('gact');a.innerHTML='<p>'+msg+'</p><button class="gb pr" id="ok">'+(b||'متابعة')+'</button>';$('ok').onclick=function(){a.innerHTML='';res()}})}
+          function start(n){
+           var r=[],w=Math.max(1,Math.round(n/4)),i;for(i=0;i<w;i++)r.push('wolf');r.push('seer','doc');if(n>=8)r.push('hunt');while(r.length<n)r.push('vil');r=shuf(r);
+           var nm=shuf(NM);g={rd:0,stop:false,heat:[],p:r.map(function(x,i){return{i:i,n:i?nm[i-1]:'أنت',a:i?rnd(AV):'😎',r:x,al:true,h:i===0,k:{}}})};
+           $('glog').innerHTML='';$('gp').innerHTML='';
+           g.p.forEach(function(p,i){g.heat[i]=0;var e=E('pc glass'+(i?'':' me'),'<span class="av">'+p.a+'</span><span class="nm">'+p.n+'</span>');e.style.animationDelay=i*.04+'s';p.el=e;$('gp').appendChild(e)});
+           play().catch(function(e){if(e!=='stop')console.error(e)})}
+          function isW(p){return p.r==='wolf'}
+          function win(){var A=alive(),w=A.filter(isW).length;return !w?'v':w>=A.length-w?'w':''}
+          async function kill(i,why){var p=g.p[i];p.al=false;upd();say('💀 <b>'+p.n+'</b> '+why+' — كان '+R[p.r][0]+' '+R[p.r][1],'d');snd(170,.9,'sawtooth',55);vib(180);await W(900);
+           if(p.r==='hunt'&&alive().length){var t=p.h?await pick('🏹 أطلق رصاصتك الأخيرة!',function(q){return q.al}):rnd(alive()).i;await kill(t,'أصابته رصاصة الصياد')}}
+          async function night(){
+           g.rd++;phase('night');say('🌙 حلّ الليل... القرية نائمة','n');snd(250,1.6,'sine',640);await W(900);
+           var A=alive(),me=g.p[0],vic=-1,prot=-1,wl=A.filter(isW),nw=A.filter(function(p){return !isW(p)});
+           if(me.al&&isW(me)){say('🐺 رفاقك: '+(wl.filter(function(x){return x!==me}).map(function(x){return x.n}).join('، ')||'لا أحد'),'n');vic=await pick('اختر ضحية الذئاب',function(p){return p.al&&!isW(p)})}
+           else vic=rnd(nw).i;
+           var sr=A.filter(function(p){return p.r==='seer'})[0];
+           if(sr){if(sr.h){var t=await pick('🔮 اختر من تكشف هويته',function(p){return p.al&&p!==sr});var w=isW(g.p[t]);await ok1(g.p[t].n+(w?' ذئب! 🐺':' بريء ✅'))}
+            else{var c=A.filter(function(p){return p!==sr&&sr.k[p.i]==null});if(c.length){var q=rnd(c);sr.k[q.i]=isW(q)}}}
+           var dc=A.filter(function(p){return p.r==='doc'})[0];
+           if(dc)prot=dc.h?await pick('🩺 من تحمي الليلة؟',function(p){return p.al}):rnd(A).i;
+           await W(500);phase('day');snd(520,.5,'triangle');await W(600);
+           if(vic>=0&&vic!==prot)await kill(vic,'وُجد ميتاً عند الفجر');else say('☀️ طلع الصباح ولم يمت أحد الليلة 🎉')}
+          async function day(){
+           say('🗣️ بدأ النقاش','n');var A=alive();
+           A.forEach(function(p){if(p.r==='seer'&&!p.h)Object.keys(p.k).forEach(function(k){if(p.k[k]&&g.p[k].al&&!p.said){p.said=1;g.heat[k]+=4;say('🔮 <b>'+p.n+'</b>: كشفت أن '+g.p[k].n+' ذئب!')}})});
+           var sp=shuf(A.filter(function(p){return !p.h})).slice(0,Math.min(8,A.length));
+           for(var s=0;s<sp.length;s++){var p=sp[s];await W(650);
+            var c=A.filter(function(x){return x!==p&&!(isW(p)&&isW(x))}),t=wpick(c,function(x){return 1+g.heat[x.i]+(!isW(p)&&isW(x)?2.2:0)});
+            g.heat[t.i]+=1;say('<b>'+p.n+':</b> '+rnd(T)(t.n));snd(380+Math.random()*220,.12,'triangle')}
+           var me=g.p[0],tally={},votes=[];
+           if(me.al){await W(300);var v=await pick('🗳️ صوّت لطرد لاعب',function(p){return p.al&&p!==me},'امتناع');if(v>=0)votes.push(v)}else say('👻 أنت تشاهد الآن...','n');
+           A.forEach(function(p){if(p.h)return;var c=A.filter(function(x){return x!==p&&!(isW(p)&&isW(x))});votes.push(wpick(c,function(x){return 1+g.heat[x.i]*(isW(p)?.5:1.5)+(!isW(p)&&isW(x)?2.2:0)}).i)});
+           votes.forEach(function(v){tally[v]=(tally[v]||0)+1});
+           Object.keys(tally).forEach(function(k){var b=E('vb',tally[k]);g.p[k].el.appendChild(b)});snd(300,.3,'square');await W(1600);
+           document.querySelectorAll('.vb').forEach(function(b){b.remove()});
+           var mx=Math.max.apply(null,Object.keys(tally).map(function(k){return tally[k]})),top=Object.keys(tally).filter(function(k){return tally[k]===mx});
+           if(top.length>1)say('⚖️ تعادل الأصوات... القدر يختار','n');
+           await kill(+rnd(top),'طُرد بتصويت القرية');
+           Object.keys(g.heat).forEach(function(k){g.heat[k]=Math.floor(g.heat[k]/2)})}
+          async function reveal(){var me=g.p[0],r=R[me.r],o=E('rv','<div class="glass fc"><div class="big">'+r[0]+'</div><h2>أنت: '+r[1]+'</h2><p>'+INFO[me.r]+'</p>'+(isW(me)?'<p>الذئاب: '+g.p.filter(isW).map(function(x){return x.n}).join('، ')+'</p>':'')+'<button class="gb pr">ابدأ</button></div>');G.appendChild(o);snd(440,.6,'triangle',880);await new Promise(function(res){o.querySelector('button').onclick=res});o.remove()}
+          async function play(){
+           await reveal();var w;
+           while(true){await night();if(w=win())break;await day();if(w=win())break}
+           end(w)}
+          function end(w){
+           var me=g.p[0],won=w===(isW(me)?'w':'v'),o=E('rv','<div class="glass fc"><div class="big">'+(won?'🏆':'💀')+'</div><h2>'+(w==='v'?'انتصرت القرية!':'انتصرت الذئاب!')+'</h2><p>'+(won?'أحسنت، فريقك فاز 🎉':'حظاً أوفر في المرة القادمة')+'</p><button class="gb pr" id="ag">العب مجدداً</button> <button class="gb" id="hm">الرئيسية</button></div>');
+           G.appendChild(o);snd(won?600:150,1,'triangle',won?1200:60);vib(won?[80,60,80]:300);
+           if(won)for(var i=0;i<30;i++){var c=E('cf',rnd(['🎉','✨','🐺','🌕']));c.style.left=Math.random()*100+'%';c.style.animationDuration=2+Math.random()*3+'s';o.appendChild(c)}
+           var h=[];try{h=JSON.parse(localStorage.getItem('lg_hist')||'[]')}catch(e){}
+           h.unshift({w:won,r:R[me.r][1],n:g.p.length,t:Date.now()});try{localStorage.setItem('lg_hist',JSON.stringify(h.slice(0,15)))}catch(e){}
+           $('ag').onclick=function(){o.remove();openSetup()};$('hm').onclick=function(){o.remove();$('gx').onclick()}}
+          function hist(){var h=[];try{h=JSON.parse(localStorage.getItem('lg_hist')||'[]')}catch(e){}
+           $('recent').innerHTML=h.length?h.map(function(x){return '<div class="row glass"><div><b>'+x.n+' لاعباً</b><br><small>دورك: '+x.r+' · '+new Date(x.t).toLocaleDateString('ar')+'</small></div><span class="tg '+(x.w?'g':'r')+'">'+(x.w?'فزت':'خسرت')+'</span></div>'}).join(''):'<div class="row glass"><small>لا توجد جولات بعد، اضغط «العب»!</small></div>'}
+          $('play').onclick=openSetup;hist();
+          for(var i=0;i<16;i++){var f=E('ff');f.style.left=Math.random()*100+'%';f.style.animationDuration=8+Math.random()*10+'s';f.style.animationDelay=-Math.random()*12+'s';document.body.appendChild(f)}
+          window.__lg={start:start,openSetup:openSetup};
+          })();
           EOF
           cat > native/LGIconPlugin.java <<'EOF'
           package sh.surge.loupgarouvg;
@@ -142,7 +280,7 @@ jobs:
           public class MainActivity extends BridgeActivity{
            @Override public void onCreate(Bundle s){registerPlugin(LGIconPlugin.class);super.onCreate(s);}}
           EOF
-      - name: build android project
+      - name: build apk
         run: |
           npm install
           npx cap add android
