@@ -2030,7 +2030,7 @@ jobs:
           for f in premium-promo.mp4 download.ico; do curl -fsL --max-time 30 https://loupgarouvg.surge.sh/$f -o www/game/$f || rm -f www/game/$f; done
           npx cap add android
           cp native/*.java android/app/src/main/java/sh/surge/loupgarouvg/
-          pip install pillow --quiet
+          python3 -c "import PIL" 2>/dev/null || sudo apt-get install -y python3-pil
           python3 gen_icons.py
           sed -i 's/minSdkVersion = .*/minSdkVersion = 28/' android/variables.gradle
           npx cap sync android
