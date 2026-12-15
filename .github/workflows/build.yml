@@ -6,17 +6,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20}
+        with:
+          node-version: 20
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 17}
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: setup android sdk
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: write app files
         run: |
           mkdir -p www/game native
           cat > package.json <<'EOF'
-          {"name":"loupgarou-app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0","@capacitor/ios":"^6.1.0","socket.io-client":"4.7.5"},"devDependencies":{"@capacitor/cli":"^6.1.0"}}
+          {"name":"loupgarou-app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0","socket.io-client":"4.7.5"},"devDependencies":{"@capacitor/cli":"^6.1.0"}}
           EOF
           cat > capacitor.config.json <<'EOF'
-          {"appId":"sh.surge.loupgarouvg","appName":"لوغارو","webDir":"www","backgroundColor":"#0a0500"}
+          {"appId":"sh.surge.loupgarouvg","appName":"لوغارو","webDir":"www","backgroundColor":"#0a0500","android":{"allowMixedContent":true}}
           EOF
           cat > www/index.html <<'EOF'
           <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
@@ -106,6 +114,12 @@ jobs:
           (function(){'use strict';
           var DOMAINS=['https://loupgarouvg.surge.sh','https://loupgarouvg.netlify.app'];
           var FLOOR={android:9,ios:18},KEY='lg_update_cache',$=function(i){return document.getElementById(i)};
+          var DEFAULT_UPDATE={
+           version:1,
+           icon:'download.ico',
+           theme:{accent:'#f1c40f',bg:'#0a0500',card:'#1e1000',border:'#4a2800',shape:'soft'},
+           texts:{appTitle:'لوغارو',tagline:'اكتشف الذئاب قبل أن يلتهموا القرية',play:'العب الآن',recent:'آخر الجولات',home:'الرئيسية',multi:'أونلاين',settings:'الإعدادات'}
+          };
           var ERR={
            server:['حدث خطأ فني','المشكل: السيرفر','حاول مرة أخرى خلال وجود تحديث أو قم بإعادة تثبيت التطبيق الرسمي من loupgarouvg'],
            offline:['حدث خطأ فني','المشكل: التطبيق بدون اتصال','حاول مرة أخرى خلال وجود تحديث أو قم بإعادة تثبيت التطبيق الرسمي من loupgarouvg'],
@@ -140,7 +154,7 @@ jobs:
            var s=localStorage.getItem('lg_shape')||t.shape;$('s-shape').value=s;$('s-color').value=o||t.accent;
            $('s-sound').checked=localStorage.getItem('lg_sound')!=='false';$('s-vol').value=localStorage.getItem('lg_volume')||70;
            $('boot').hidden=true;$('lged').hidden=true;$('app').hidden=false;
-           syncIcon(u,d);}
+           if(d)syncIcon(u,d);}
 
           function syncIcon(u,d){ // يغيّر الأيقونة فقط عند تغيّر النسخة
            var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LGIcon;if(!P||localStorage.getItem('lg_iconv')==u.version)return;
@@ -158,12 +172,13 @@ jobs:
 
           function start(){
            if(!osOk())return fail('os');
-           load(0).then(function(x){var u;try{u=parse(x.t)}catch(e){return fail('missing')}
-             if(!valid(u))return fail('missing');
-             localStorage.setItem(KEY,JSON.stringify({u:u,d:x.d}));apply(u,x.d)},
+           load(0).then(function(x){var u;try{u=parse(x.t)}catch(e){u=null}
+             if(valid(u)){localStorage.setItem(KEY,JSON.stringify({u:u,d:x.d}));return apply(u,x.d);}
+             var c;try{c=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+             apply((c&&valid(c.u))?c.u:DEFAULT_UPDATE,c?c.d:null)},
             function(){var c;try{c=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-             if(c&&valid(c.u))return apply(c.u,c.d);          // بدون اتصال لكن عندنا آخر نسخة صالحة
-             fail(navigator.onLine?'server':'offline')})}
+             if(c&&valid(c.u))return apply(c.u,c.d);
+             apply(DEFAULT_UPDATE,null);})}
           start();})();
           EOF
           cat > www/game.js <<'EOF'
@@ -264,11 +279,14 @@ jobs:
           @CapacitorPlugin(name="LGIcon")
           public class LGIconPlugin extends Plugin{
            @PluginMethod public void setIcon(PluginCall call){
-            try{String d=call.getString("data");byte[] b=Base64.decode(d.substring(d.indexOf(',')+1),Base64.DEFAULT);
+            try{String d=call.getString("data");if(d==null){call.reject("missing data");return;}
+             byte[] b=Base64.decode(d.substring(d.indexOf(',')+1),Base64.DEFAULT);
              Bitmap bm=BitmapFactory.decodeByteArray(b,0,b.length);Context c=getContext();
              ShortcutManager sm=c.getSystemService(ShortcutManager.class);
-             if(!sm.isRequestPinShortcutSupported()){call.reject("unsupported");return;}
-             Intent i=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());i.setAction(Intent.ACTION_MAIN);
+             if(sm==null||!sm.isRequestPinShortcutSupported()){call.reject("unsupported");return;}
+             Intent i=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+             if(i==null){call.reject("no launch intent");return;}
+             i.setAction(Intent.ACTION_MAIN);
              sm.requestPinShortcut(new ShortcutInfo.Builder(c,"lg_main").setShortLabel("لوغارو").setIcon(Icon.createWithBitmap(bm)).setIntent(i).build(),null);
              call.resolve();}catch(Exception e){call.reject(e.getMessage());}}}
           EOF
@@ -295,6 +313,9 @@ jobs:
               f=fg[k];cv=Image.new('RGBA',(f,f),(0,0,0,0));s=int(f*.74);cv.paste(im.resize((s,s),Image.LANCZOS),((f-s)//2,(f-s)//2));cv.save(d+'ic_launcher_foreground.png')
           os.makedirs(R+'values',exist_ok=True)
           open(R+'values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#0A0500</color></resources>\n')
+          os.makedirs(R+'mipmap-anydpi-v26',exist_ok=True)
+          for nm in ('ic_launcher.xml','ic_launcher_round.xml'):
+              open(R+'mipmap-anydpi-v26/'+nm,'w').write('<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n')
           EOF
       - name: write icon
         run: |
@@ -2029,11 +2050,21 @@ jobs:
           cp node_modules/socket.io-client/dist/socket.io.min.js www/game/
           for f in premium-promo.mp4 download.ico; do curl -fsL --max-time 30 https://loupgarouvg.surge.sh/$f -o www/game/$f || rm -f www/game/$f; done
           npx cap add android
+          mkdir -p android/app/src/main/java/sh/surge/loupgarouvg
           cp native/*.java android/app/src/main/java/sh/surge/loupgarouvg/
-          python3 -c "import PIL" 2>/dev/null || sudo apt-get install -y python3-pil
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow || (sudo apt-get update && sudo apt-get install -y python3-pil)
           python3 gen_icons.py
           sed -i 's/minSdkVersion = .*/minSdkVersion = 28/' android/variables.gradle
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd android && chmod +x gradlew && ./gradlew assembleDebug assembleRelease
+          cd ..
+          keytool -genkeypair -v -keystore release.keystore -alias loupgarou -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=Loupgarou, O=Loupgarou, C=DZ"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BT/zipalign" -v -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk android/app/build/outputs/apk/release/app-release-aligned.apk
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias loupgarou --ks-pass pass:android123 --key-pass pass:android123 --out android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/app-release-aligned.apk
       - uses: actions/upload-artifact@v4
-        with: {name: loupgarou-apk, path: android/app/build/outputs/apk/debug/*.apk}
+        with:
+          name: loupgarou-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/debug/app-debug.apk
