@@ -13,94 +13,117 @@ jobs:
         run: |
           mkdir -p www native
           cat > package.json <<'EOF'
-          {"name":"loupgarou-app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0","@capacitor/ios":"^6.1.0","socket.io-client":"4.7.5"},"devDependencies":{"@capacitor/cli":"^6.1.0"}}
+          {"name":"loupgarou-app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.1.0","@capacitor/android":"^6.1.0","@capacitor/ios":"^6.1.0","socket.io-client":"4.7.5","@capacitor/local-notifications":"^6.1.0"},"devDependencies":{"@capacitor/cli":"^6.1.0"}}
           EOF
           cat > capacitor.config.json <<'EOF'
           {"appId":"sh.surge.loupgarouvg","appName":"لوغارو","webDir":"www","backgroundColor":"#0a0500"}
           EOF
           cat > www/index.html <<'EOF'
           <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+          <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,minimum-scale=1,maximum-scale=1">
           <title>لوغارو</title><link rel="stylesheet" href="app.css"></head><body>
           <div class="bg"><i></i><i></i><i></i></div>
           <div id="boot">🐺</div>
-          <div id="lged" hidden><div class="lbox glass"><div class="big">⚠️</div><h2 id="e-t"></h2><p id="e-p"></p><p id="e-h"></p>
+          <div id="lged" hidden><div class="lbox card"><div class="big">⚠️</div><h2 id="e-t"></h2><p id="e-p"></p><p id="e-h"></p>
           <a href="https://loupgarouvg.netlify.app" target="_blank">netlify.app</a><a href="https://loupgarouvg.surge.sh" target="_blank">surge.sh</a></div></div>
           <div id="app" hidden>
-           <header><button class="chip glass" data-go="settings">⚙ <span data-t="settings"></span></button><b id="ttl"></b></header>
+           <header><button class="chip" data-go="settings">⚙ <span data-t="settings"></span></button><b id="ttl"></b></header>
            <main>
             <section id="home" class="tab on">
-             <div class="hero glass"><div class="orb">🐺</div><h1 data-t="appTitle"></h1><p data-t="tagline"></p><button class="play" id="play">▶ <span data-t="play"></span></button><small>أوفلاين ضد البوتات · حتى 30 لاعباً</small></div>
+             <div class="hero card"><div class="orb">🐺</div><h1 data-t="appTitle"></h1><p data-t="tagline"></p><button class="play" id="play">▶ <span data-t="play"></span></button><small>أوفلاين ضد البوتات · حتى 30 لاعباً</small></div>
              <h3 data-t="recent"></h3><div id="recent"></div>
             </section>
-            <section id="multi" class="tab"><h3>Multiplayer</h3><div class="row glass"><span>العب أونلاين مع أصدقائك بكل ميزات اللعبة</span></div><div style="text-align:center;margin-top:18px"><button class="play" id="mp">🌐 افتح اللعبة الكاملة</button></div></section>
+            <section id="multi" class="tab"><div id="mp-lobby">
+             <div class="card panel"><h2>🌐 Multiplayer</h2><p class="muted">العب مباشرة مع أشخاص حقيقيين عبر السيرفر</p>
+              <input class="field" id="mp-name" placeholder="اسمك في اللعبة" maxlength="16">
+              <button class="play wide" id="mp-create">➕ أنشئ غرفة</button>
+              <div class="or">أو</div>
+              <div class="joinrow"><input class="field" id="mp-code" placeholder="كود الغرفة" maxlength="6" style="text-transform:uppercase"><button class="btn" id="mp-join">دخول</button></div>
+              <p class="muted small" id="mp-status"></p></div></div>
+             <div id="mp-room" hidden></div>
+             <div id="mp-game" hidden></div>
+            </section>
             <section id="settings" class="tab"><h3 data-t="settings"></h3>
-             <label class="row glass">اللون <input type="color" id="s-color"></label>
-             <label class="row glass">الشكل <select id="s-shape"><option value="soft">ناعم</option><option value="sharp">حاد</option></select></label>
-             <label class="row glass">الصوت <input type="checkbox" id="s-sound"></label>
-             <label class="row glass">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
-             <button class="row glass danger" id="s-reset">إعادة الضبط</button></section>
+             <label class="row card">اللون <input type="color" id="s-color"></label>
+             <label class="row card">الشكل <select id="s-shape"><option value="soft">ناعم</option><option value="sharp">حاد</option></select></label>
+             <label class="row card">الصوت <input type="checkbox" id="s-sound"></label>
+             <label class="row card">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
+             <label class="row card">تذكير بالعودة للعب <input type="checkbox" id="s-remind" checked></label>
+             <button class="row card danger" id="s-reset">إعادة الضبط</button></section>
            </main>
-           <nav class="glass"><button data-go="home" class="on">🏠<span data-t="home"></span></button><button data-go="multi">⚔<span data-t="multi"></span></button><button data-go="settings">⚙<span data-t="settings"></span></button></nav>
-          </div><script src="app.js"></script><script src="game.js"></script></body></html>
+           <nav class="dock"><button data-go="home" class="on">🏠<span data-t="home"></span></button><button data-go="multi">⚔<span data-t="multi"></span></button><button data-go="settings">⚙<span data-t="settings"></span></button></nav>
+          </div><script src="socket.io.min.js"></script><script src="app.js"></script><script src="game.js"></script><script src="mp.js"></script></body></html>
           EOF
           cat > www/app.css <<'EOF'
           *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-          :root{--accent:#f1c40f;--bg:#0a0500;--card:#1e1000;--border:#4a2800;--r:18px}
+          :root{--accent:#f1c40f;--bg:#0a0500;--card:#1a0f02;--card2:#22130378;--border:#4a2800;--r:16px;--red:#e74c3c;--vh:100vh}
           html,body{height:100%;overflow:hidden}
-          body{background:radial-gradient(120% 80% at 50% 0,var(--card),var(--bg));color:#fff;font-family:system-ui,'Cairo',sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+          body{background:radial-gradient(120% 80% at 50% 0,#190d00,var(--bg));color:#fff;font-family:system-ui,'Cairo',sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:clamp(13px,3.6vw,16px)}
           [hidden]{display:none!important}
           .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
-          .bg i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.42;animation:fl 18s ease-in-out infinite alternate}
-          .bg i:nth-child(1){background:var(--accent);top:-22%;right:-20%}.bg i:nth-child(2){background:#c0392b;bottom:-25%;left:-25%;animation-duration:23s}
-          .bg i:nth-child(3){background:#6c3cff;top:30%;left:20%;animation-duration:29s;opacity:.28}
-          @keyframes fl{to{transform:translate(-12vmax,10vmax) scale(1.25) rotate(40deg)}}
-          .glass{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.05));backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 20px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.45);border-radius:var(--r)}
-          .glass::before{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);animation:sh 7s infinite;pointer-events:none}
-          @keyframes sh{0%,70%{left:-60%}100%{left:130%}}
+          .bg i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(70px);opacity:.3;animation:fl 20s ease-in-out infinite alternate}
+          .bg i:nth-child(1){background:var(--accent);top:-22%;right:-20%}.bg i:nth-child(2){background:#c0392b;bottom:-25%;left:-25%;animation-duration:25s}
+          .bg i:nth-child(3){background:#6c3cff;top:30%;left:20%;animation-duration:30s;opacity:.18}
+          @keyframes fl{to{transform:translate(-12vmax,10vmax) scale(1.2) rotate(30deg)}}
+          .card{background:linear-gradient(175deg,var(--card),#140b00);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 10px 26px rgba(0,0,0,.5)}
           #boot{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;animation:pul 1.4s infinite}
           #app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
-          header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:var(--accent);text-shadow:0 0 16px var(--accent)}
-          .chip{color:#fff;padding:7px 14px;border-radius:99px;font:inherit;cursor:pointer}
-          main{flex:1;overflow:auto;padding:0 14px 14px}.tab{display:none}.tab.on{display:block;animation:fi .45s}
-          .hero{padding:26px 16px;text-align:center;margin-bottom:18px}
-          .orb{font-size:3.4rem;width:96px;height:96px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.7),rgba(255,255,255,.08) 60%);border:1px solid rgba(255,255,255,.4);box-shadow:0 0 40px var(--accent),inset 0 -10px 20px rgba(0,0,0,.3);animation:mo 7s ease-in-out infinite,fy 4s ease-in-out infinite}
-          @keyframes mo{0%,100%{border-radius:50% 50% 50% 50%}33%{border-radius:58% 42% 46% 54%}66%{border-radius:44% 56% 54% 46%}}
-          @keyframes fy{50%{transform:translateY(-8px)}}
-          .hero h1{color:var(--accent);font-size:2.2rem;text-shadow:0 0 22px var(--accent)}.hero p{color:#e0d8c8;margin:6px 0 18px}.hero small{display:block;margin-top:10px;color:#bbb}
-          .play{background:linear-gradient(180deg,#fff3,#0002),var(--accent);color:#04040e;font-weight:800;border:1px solid #fff8;border-radius:99px;padding:13px 50px;font-size:1.15rem;box-shadow:0 0 26px var(--accent),inset 0 2px 0 #fff9;animation:pul 2.2s infinite;cursor:pointer}
-          .play:active,.gb:active{transform:scale(.94)}
-          @keyframes pul{50%{transform:scale(1.05);filter:brightness(1.15)}}
-          @keyframes fi{from{opacity:0;transform:translateY(10px)}}
-          h3{margin:8px 0 12px}
-          .row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;margin-bottom:10px;color:inherit;font-size:1rem;animation:fi .5s both}
-          .tg{padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700}.tg.g{background:#2ecc7155}.tg.r{background:#e74c3c55}
+          header{display:flex;justify-content:space-between;align-items:center;padding:10px clamp(10px,3vw,16px);color:var(--accent)}
+          .chip{background:var(--card2);border:1px solid var(--border);color:#fff;padding:6px 13px;border-radius:99px;cursor:pointer;font:inherit}
+          main{flex:1;overflow:auto;padding:0 clamp(8px,3vw,14px) 90px}.tab{display:none}.tab.on{display:block;animation:fi .4s}
+          .hero{padding:clamp(18px,6vw,26px) 14px;text-align:center;margin-bottom:16px}
+          .orb{font-size:clamp(2.6rem,10vw,3.4rem);width:clamp(76px,22vw,96px);height:clamp(76px,22vw,96px);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#3a2200,#160c00 65%);border:1px solid var(--border);box-shadow:0 0 30px #f1c40f55,inset 0 -8px 16px rgba(0,0,0,.4);border-radius:46% 54% 54% 46%;animation:mo 7s ease-in-out infinite}
+          @keyframes mo{33%{border-radius:58% 42% 46% 54%}66%{border-radius:44% 56% 54% 46%}}
+          .hero h1{color:var(--accent);font-size:clamp(1.5rem,7vw,2.1rem)}.hero p{color:#c9bfae;margin:6px 0 16px;font-size:clamp(.82rem,3vw,.95rem)}.hero small{display:block;margin-top:10px;color:#998}
+          .play{background:var(--accent);color:#04040e;font-weight:800;border:0;border-radius:99px;padding:12px clamp(28px,8vw,46px);font-size:clamp(.95rem,4vw,1.08rem);box-shadow:0 8px 20px #f1c40f44;cursor:pointer}
+          .play.wide{width:100%;margin-top:10px}.play:active,.btn:active,.gb:active{transform:scale(.95)}
+          @keyframes pul{50%{transform:scale(1.04)}}@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+          h3{margin:4px 0 10px;font-size:.98rem;color:#ddd}
+          .row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 14px;margin-bottom:9px;color:inherit;font-size:.92rem}
+          .tg{padding:3px 10px;border-radius:99px;font-size:.76rem;font-weight:700}.tg.g{background:#2ecc7140}.tg.r{background:#e74c3c40}
           .danger{color:#ff7b6b}
-          nav{display:flex;margin:0 12px 10px;border-radius:99px}
-          nav button{flex:1;background:none;border:0;color:#cfc8b8;padding:10px 0;display:flex;flex-direction:column;font-size:.74rem;align-items:center;transition:.3s}nav button.on{color:var(--accent);text-shadow:0 0 12px var(--accent);transform:translateY(-3px)}
-          #lged{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
-          .lbox{padding:24px;max-width:380px}.lbox p{margin:10px 0;color:#ddd;line-height:1.7}.lbox a{display:block;color:var(--accent);margin-top:6px}.big{font-size:3rem}
+          .panel{padding:18px 14px;text-align:center}.panel h2{color:var(--accent);margin-bottom:4px}.muted{color:#aa9f8c;font-size:.86rem}.muted.small{font-size:.76rem;min-height:18px}
+          .field{width:100%;background:#140c00;border:1px solid var(--border);color:#fff;border-radius:12px;padding:12px;margin-top:12px;font:inherit;text-align:center}
+          .or{color:#776;margin:12px 0;font-size:.8rem}
+          .joinrow{display:flex;gap:8px;margin-top:4px}.joinrow .field{margin-top:0}
+          .btn{background:var(--card2);border:1px solid var(--border);color:#fff;border-radius:12px;padding:12px 16px;font:inherit;cursor:pointer;white-space:nowrap}
+          .btn.gold{background:var(--accent);color:#04040e;font-weight:700;border:0}
+          /* ===== شريط تنقل عائم (liquid glass) ===== */
+          nav.dock{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:40;display:flex;border-radius:28px;padding:5px;
+           background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.05));backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+           border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 34px rgba(0,0,0,.55)}
+          nav.dock::before{content:'';position:absolute;inset:0;border-radius:28px;overflow:hidden;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.25) 50%,transparent 60%);background-size:250% 100%;animation:sh 6s infinite;pointer-events:none}
+          @keyframes sh{0%,65%{background-position:160% 0}100%{background-position:-60% 0}}
+          nav.dock button{flex:1;position:relative;background:none;border:0;color:#d8d2c4;padding:9px 0;display:flex;flex-direction:column;gap:2px;font-size:.68rem;align-items:center;border-radius:20px;transition:.3s;z-index:1}
+          nav.dock button.on{color:#04040e;background:var(--accent);box-shadow:0 4px 14px #f1c40f66}
+          #lged{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+          .lbox{padding:22px;max-width:360px}.lbox p{margin:9px 0;color:#ddd;line-height:1.7}.lbox a{display:block;color:var(--accent);margin-top:6px}.big{font-size:2.8rem}
           .ff{position:fixed;bottom:-12px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:up linear infinite;z-index:1;pointer-events:none}
           @keyframes up{to{transform:translate(30px,-110vh);opacity:0}}
-          /* ===== اللعبة ===== */
-          #game{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);transition:background 1.4s;text-shadow:0 1px 6px #0008}
-          #game.night{background:linear-gradient(#04061a,#14123a 60%,#2a1040)}#game.day{background:linear-gradient(#5aa9ff,#ffcf8a 70%,#ff9a56)}
-          .gtop{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
-          #gph{font-size:1.6rem;animation:fy 3s infinite}.gb{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:9px 18px;font:inherit;cursor:pointer;backdrop-filter:blur(8px);transition:.2s}
+          /* ===== لعبة أوفلاين وأونلاين (مشتركة) ===== */
+          #game,#mp-game .gwrap{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:7px;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);transition:background 1.2s;text-shadow:0 1px 6px #0008}
+          #mp-game .gwrap{position:absolute}
+          #game.night,.gwrap.night{background:linear-gradient(#04061a,#14123a 60%,#2a1040)}#game.day,.gwrap.day{background:linear-gradient(#5aa9ff,#ffcf8a 70%,#ff9a56)}
+          .gtop{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-radius:16px;background:rgba(0,0,0,.28)}
+          #gph{font-size:1.5rem;animation:fy 3s infinite}@keyframes fy{50%{transform:translateY(-6px)}}
+          .gb{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:99px;padding:8px 16px;font:inherit;cursor:pointer}
           .gb.pr{background:var(--accent);color:#04040e;font-weight:700;text-shadow:none}
-          #gp{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;overflow:auto;flex:1;align-content:start;padding:2px}
-          .pc{padding:8px 3px;text-align:center;font-size:.72rem;animation:pop .5s both;transition:.4s;border-radius:14px}
-          .pc .av{font-size:1.9rem;display:block}.pc.x{filter:grayscale(1) brightness(.55);animation:shk .5s}.pc.me{outline:2px solid #fff8}
+          #gp{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px;overflow:auto;flex:1;align-content:start;padding:2px}
+          .pc{padding:7px 2px;text-align:center;font-size:.68rem;animation:pop .45s both;border-radius:12px;background:rgba(0,0,0,.22)}
+          .pc .av{font-size:1.7rem;display:block}.pc.x{filter:grayscale(1) brightness(.5)}.pc.me{outline:2px solid #fff8}
           .pc.pk{outline:2px solid var(--accent);animation:pul 1s infinite;cursor:pointer}
-          .vb{position:absolute;top:3px;left:3px;background:#e74c3c;border-radius:99px;min-width:20px;font-weight:700;animation:pop .3s}
-          @keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes shk{20%{transform:translateX(-6px) rotate(-4deg)}60%{transform:translateX(6px) rotate(4deg)}}
-          #glog{height:25vh;overflow:auto;padding:10px;font-size:.85rem;line-height:1.75}#glog div{animation:fi .4s}#glog .d{color:#ff9d8f}#glog .n{color:#bcd}
-          #gact{padding:12px;text-align:center;min-height:68px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
-          #game.setup>:not(.gtop):not(#gset){display:none}#gset{padding:24px;text-align:center;margin:auto 0}#gset input{width:100%;margin:16px 0}#gset .big{font-size:2.6rem}
-          .rv{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0009;padding:20px}
-          .fc{padding:26px;text-align:center;max-width:340px;animation:flip .8s both}.fc .big{font-size:4rem}.fc p{margin:8px 0;line-height:1.7}
-          @keyframes flip{from{transform:rotateY(90deg) scale(.5);opacity:0}}
-          .cf{position:absolute;top:-30px;font-size:1.6rem;animation:cfa linear forwards;pointer-events:none}@keyframes cfa{to{transform:translateY(105vh) rotate(540deg)}}
+          .vb{position:absolute;top:3px;left:3px;background:var(--red);border-radius:99px;min-width:20px;font-weight:700;animation:pop .3s}
+          @keyframes pop{from{transform:scale(.3);opacity:0}}
+          #glog{height:22vh;overflow:auto;padding:9px 10px;font-size:.8rem;line-height:1.7;background:rgba(0,0,0,.22);border-radius:14px}
+          #glog div{animation:fi .4s}#glog .d{color:#ff9d8f}#glog .n{color:#bcd}
+          #gact{padding:10px;text-align:center;min-height:62px;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;background:rgba(0,0,0,.22);border-radius:14px}
+          #game.setup>:not(.gtop):not(#gset){display:none}#gset{padding:22px;text-align:center;margin:auto 0;border-radius:18px;background:rgba(0,0,0,.3)}#gset input{width:100%;margin:14px 0}#gset .big{font-size:2.4rem}
+          .rv{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0009;padding:18px}
+          .fc{padding:24px;text-align:center;max-width:320px;animation:flip .7s both}.fc .big{font-size:3.6rem}.fc p{margin:8px 0;line-height:1.7}
+          @keyframes flip{from{transform:rotateY(80deg) scale(.6);opacity:0}}
+          .cf{position:absolute;top:-30px;font-size:1.5rem;animation:cfa linear forwards;pointer-events:none}@keyframes cfa{to{transform:translateY(105vh) rotate(540deg)}}
+          @media (max-height:600px){.hero{padding:12px 10px}.orb{display:none}#glog{height:18vh}}
+          @media (max-width:340px){.joinrow{flex-direction:column}.pc .av{font-size:1.4rem}}
           EOF
           cat > www/app.js <<'EOF'
           (function(){'use strict';
@@ -156,6 +179,20 @@ jobs:
           $('s-vol').oninput=function(){localStorage.setItem('lg_volume',this.value)};
           $('s-reset').onclick=function(){Object.keys(localStorage).filter(function(k){return k.indexOf('lg_')===0&&k!==KEY}).forEach(function(k){localStorage.removeItem(k)});location.reload()};
 
+          // ===== تذكير بالعودة للعب بعد غياب طويل =====
+          var REMIND_MS=3*24*60*60*1000, NID=991;
+          function LN(){return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications}
+          function scheduleRemind(){
+           var P=LN();if(!P||localStorage.getItem('lg_remind')==='false')return;
+           P.requestPermissions().then(function(){
+            return P.schedule({notifications:[{id:NID,title:'🐺 القرية تفتقدك',body:'عد والعب جولة جديدة من لوغارو!',schedule:{at:new Date(Date.now()+REMIND_MS)}}]});
+           }).catch(function(){})}
+          function cancelRemind(){var P=LN();if(P)P.cancel({notifications:[{id:NID}]}).catch(function(){})}
+          document.addEventListener('visibilitychange',function(){document.hidden?scheduleRemind():cancelRemind()});
+          $('s-remind')&&($('s-remind').checked=localStorage.getItem('lg_remind')!=='false',
+           $('s-remind').onchange=function(){localStorage.setItem('lg_remind',this.checked);if(!this.checked)cancelRemind()});
+
+
           function start(){
            if(!osOk())return fail('os');
            load(0).then(function(x){var u;try{u=parse(x.t)}catch(e){return fail('missing')}
@@ -182,9 +219,9 @@ jobs:
           function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
           function wpick(c,wf){var t=0,w=c.map(function(p){var x=wf(p);t+=x;return x}),r=Math.random()*t;for(var i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[c.length-1]}
           var G=E('');G.id='game';G.hidden=true;
-          G.innerHTML='<div class="gtop glass"><button class="gb" id="gx">✕</button><b id="gst"></b><span id="gph">🐺</span></div>'+
-           '<div id="gset" class="glass"><div class="big">🐺</div><h2>لعبة جديدة</h2><p>عدد اللاعبين (أنت + بوتات)</p><h1 id="gn" style="color:var(--accent)">12</h1><input type="range" id="gr" min="5" max="30" value="12"><button class="gb pr" id="gs">▶ ابدأ</button></div>'+
-           '<div id="gp"></div><div id="glog" class="glass"></div><div id="gact" class="glass"></div>';
+          G.innerHTML='<div class="gtop card"><button class="gb" id="gx">✕</button><b id="gst"></b><span id="gph">🐺</span></div>'+
+           '<div id="gset" class="card"><div class="big">🐺</div><h2>لعبة جديدة</h2><p>عدد اللاعبين (أنت + بوتات)</p><h1 id="gn" style="color:var(--accent)">12</h1><input type="range" id="gr" min="5" max="30" value="12"><button class="gb pr" id="gs">▶ ابدأ</button></div>'+
+           '<div id="gp"></div><div id="glog" class="card"></div><div id="gact" class="card"></div>';
           document.body.appendChild(G);
           $('gr').oninput=function(){$('gn').textContent=this.value};
           $('gs').onclick=function(){G.classList.remove('setup');start(+$('gr').value)};
@@ -203,7 +240,7 @@ jobs:
            var r=[],w=Math.max(1,Math.round(n/4)),i;for(i=0;i<w;i++)r.push('wolf');r.push('seer','doc');if(n>=8)r.push('hunt');while(r.length<n)r.push('vil');r=shuf(r);
            var nm=shuf(NM);g={rd:0,stop:false,heat:[],p:r.map(function(x,i){return{i:i,n:i?nm[i-1]:'أنت',a:i?rnd(AV):'😎',r:x,al:true,h:i===0,k:{}}})};
            $('glog').innerHTML='';$('gp').innerHTML='';
-           g.p.forEach(function(p,i){g.heat[i]=0;var e=E('pc glass'+(i?'':' me'),'<span class="av">'+p.a+'</span><span class="nm">'+p.n+'</span>');e.style.animationDelay=i*.04+'s';p.el=e;$('gp').appendChild(e)});
+           g.p.forEach(function(p,i){g.heat[i]=0;var e=E('pc card'+(i?'':' me'),'<span class="av">'+p.a+'</span><span class="nm">'+p.n+'</span>');e.style.animationDelay=i*.04+'s';p.el=e;$('gp').appendChild(e)});
            play().catch(function(e){if(e!=='stop')console.error(e)})}
           function isW(p){return p.r==='wolf'}
           function win(){var A=alive(),w=A.filter(isW).length;return !w?'v':w>=A.length-w?'w':''}
@@ -238,23 +275,113 @@ jobs:
            if(top.length>1)say('⚖️ تعادل الأصوات... القدر يختار','n');
            await kill(+rnd(top),'طُرد بتصويت القرية');
            Object.keys(g.heat).forEach(function(k){g.heat[k]=Math.floor(g.heat[k]/2)})}
-          async function reveal(){var me=g.p[0],r=R[me.r],o=E('rv','<div class="glass fc"><div class="big">'+r[0]+'</div><h2>أنت: '+r[1]+'</h2><p>'+INFO[me.r]+'</p>'+(isW(me)?'<p>الذئاب: '+g.p.filter(isW).map(function(x){return x.n}).join('، ')+'</p>':'')+'<button class="gb pr">ابدأ</button></div>');G.appendChild(o);snd(440,.6,'triangle',880);await new Promise(function(res){o.querySelector('button').onclick=res});o.remove()}
+          async function reveal(){var me=g.p[0],r=R[me.r],o=E('rv','<div class="card fc"><div class="big">'+r[0]+'</div><h2>أنت: '+r[1]+'</h2><p>'+INFO[me.r]+'</p>'+(isW(me)?'<p>الذئاب: '+g.p.filter(isW).map(function(x){return x.n}).join('، ')+'</p>':'')+'<button class="gb pr">ابدأ</button></div>');G.appendChild(o);snd(440,.6,'triangle',880);await new Promise(function(res){o.querySelector('button').onclick=res});o.remove()}
           async function play(){
            await reveal();var w;
            while(true){await night();if(w=win())break;await day();if(w=win())break}
            end(w)}
           function end(w){
-           var me=g.p[0],won=w===(isW(me)?'w':'v'),o=E('rv','<div class="glass fc"><div class="big">'+(won?'🏆':'💀')+'</div><h2>'+(w==='v'?'انتصرت القرية!':'انتصرت الذئاب!')+'</h2><p>'+(won?'أحسنت، فريقك فاز 🎉':'حظاً أوفر في المرة القادمة')+'</p><button class="gb pr" id="ag">العب مجدداً</button> <button class="gb" id="hm">الرئيسية</button></div>');
+           var me=g.p[0],won=w===(isW(me)?'w':'v'),o=E('rv','<div class="card fc"><div class="big">'+(won?'🏆':'💀')+'</div><h2>'+(w==='v'?'انتصرت القرية!':'انتصرت الذئاب!')+'</h2><p>'+(won?'أحسنت، فريقك فاز 🎉':'حظاً أوفر في المرة القادمة')+'</p><button class="gb pr" id="ag">العب مجدداً</button> <button class="gb" id="hm">الرئيسية</button></div>');
            G.appendChild(o);snd(won?600:150,1,'triangle',won?1200:60);vib(won?[80,60,80]:300);
            if(won)for(var i=0;i<30;i++){var c=E('cf',rnd(['🎉','✨','🐺','🌕']));c.style.left=Math.random()*100+'%';c.style.animationDuration=2+Math.random()*3+'s';o.appendChild(c)}
            var h=[];try{h=JSON.parse(localStorage.getItem('lg_hist')||'[]')}catch(e){}
            h.unshift({w:won,r:R[me.r][1],n:g.p.length,t:Date.now()});try{localStorage.setItem('lg_hist',JSON.stringify(h.slice(0,15)))}catch(e){}
            $('ag').onclick=function(){o.remove();openSetup()};$('hm').onclick=function(){o.remove();$('gx').onclick()}}
           function hist(){var h=[];try{h=JSON.parse(localStorage.getItem('lg_hist')||'[]')}catch(e){}
-           $('recent').innerHTML=h.length?h.map(function(x){return '<div class="row glass"><div><b>'+x.n+' لاعباً</b><br><small>دورك: '+x.r+' · '+new Date(x.t).toLocaleDateString('ar')+'</small></div><span class="tg '+(x.w?'g':'r')+'">'+(x.w?'فزت':'خسرت')+'</span></div>'}).join(''):'<div class="row glass"><small>لا توجد جولات بعد، اضغط «العب»!</small></div>'}
-          $('play').onclick=openSetup;$('mp').onclick=function(){location.href='game/olders.html'};hist();
+           $('recent').innerHTML=h.length?h.map(function(x){return '<div class="row card"><div><b>'+x.n+' لاعباً</b><br><small>دورك: '+x.r+' · '+new Date(x.t).toLocaleDateString('ar')+'</small></div><span class="tg '+(x.w?'g':'r')+'">'+(x.w?'فزت':'خسرت')+'</span></div>'}).join(''):'<div class="row card"><small>لا توجد جولات بعد، اضغط «العب»!</small></div>'}
+          $('play').onclick=openSetup;hist();
           for(var i=0;i<16;i++){var f=E('ff');f.style.left=Math.random()*100+'%';f.style.animationDuration=8+Math.random()*10+'s';f.style.animationDelay=-Math.random()*12+'s';document.body.appendChild(f)}
           window.__lg={start:start,openSetup:openSetup};
+          })();
+          EOF
+          cat > www/mp.js <<'EOF'
+          (function(){'use strict';
+          var $=function(i){return document.getElementById(i)},E=function(c,h){var e=document.createElement('div');e.className=c||'';if(h!=null)e.innerHTML=h;return e};
+          var SERVER='https://server-loupgarou.onrender.com';
+          var sock=null, myId=null, host=false, room=null, players=[], meRole=null;
+          function st(m){$('mp-status').textContent=m||''}
+          function name(){var n=($('mp-name').value||'').trim();if(!n){st('اكتب اسمك أولاً');return null}localStorage.setItem('lg_mpname',n);return n}
+          $('mp-name').value=localStorage.getItem('lg_mpname')||'';
+          function connect(cb){
+           if(sock&&sock.connected)return cb();
+           if(!sock){sock=io(SERVER,{transports:['websocket','polling']});bind()}
+           sock.once('connect',function(){myId=sock.id;cb()});
+           sock.once('connect_error',function(){st('تعذّر الاتصال بالسيرفر، حاول لاحقاً')});
+          }
+          $('mp-create').onclick=function(){var n=name();if(!n)return;st('يتصل...');connect(function(){sock.emit('room:create',{playerName:n})})};
+          $('mp-join').onclick=function(){var n=name();if(!n)return;var c=($('mp-code').value||'').trim().toUpperCase();if(!c){st('اكتب كود الغرفة');return}
+           st('يتصل...');connect(function(){sock.emit('room:join',{code:c,playerName:n})})};
+
+          function bind(){
+           sock.on('room:created',function(d){host=true;room=d.code;showRoom()});
+           sock.on('room:joined',function(d){host=false;room=d.code;showRoom()});
+           sock.on('room:error',function(m){st(typeof m==='string'?m:'تعذّر الدخول للغرفة')});
+           sock.on('room:update',function(state){players=state.players||[];renderRoom(state);if(state.state==='playing')startGame()});
+           sock.on('game:role',function(d){meRole=d;roleReveal(d)});
+           sock.on('phase:night',function(d){phase('night','🌙 بدأت الليلة '+d.day+'...')});
+           sock.on('phase:day',function(d){phase('day','☀️ بدأ النهار '+d.day)});
+           sock.on('phase:dawn',function(d){(d.events&&d.events.length?d.events:['🌙 ليلة هادئة']).forEach(function(e){say(e,e.indexOf('💀')>=0?'d':'n')})});
+           sock.on('night:action',function(a){nightAction(a)});
+           sock.on('seer:result',function(r){modal('🔮 نتيجة الرؤية',r.targetName+' — '+(r.roleInfo&&r.roleInfo.name||r.role))});
+           sock.on('vote:open',function(d){voteUI(d.candidates)});
+           sock.on('vote:update',function(d){say('🗳️ صوّت '+d.count+' من '+d.total,'n')});
+           sock.on('vote:condemned',function(d){say('⚰️ أُعدم '+d.player.name,'d')});
+           sock.on('hunter:shot',function(d){huntUI(d.targets)});
+           sock.on('player:died',function(d){say('💀 لقد مُتّ — '+(d.reason||''),'d')});
+           sock.on('chat:message',function(m){say((m.name?('<b>'+m.name+':</b> '):'')+m.text)});
+           sock.on('game:end',function(d){gend(d)});
+          }
+          function showRoom(){
+           $('mp-lobby').hidden=true;var r=$('mp-room');r.hidden=false;
+           r.innerHTML='<div class="card panel"><h2>غرفة '+room+'</h2><p class="muted">شارك الكود مع أصدقائك</p>'+
+            '<div style="font-size:2rem;letter-spacing:6px;color:var(--accent);margin:10px 0">'+room+'</div>'+
+            '<div id="mp-plist" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0"></div>'+
+            '<p class="muted small" id="mp-wait"></p>'+(host?'<button class="play wide" id="mp-start" hidden>▶ ابدأ اللعبة</button>':'')+
+            '<button class="btn" id="mp-leave" style="margin-top:10px">مغادرة</button></div>';
+           $('mp-leave').onclick=leave;if(host)$('mp-start').onclick=function(){sock.emit('game:start')}}
+          function renderRoom(state){
+           var l=$('mp-plist');if(!l)return;
+           l.innerHTML=players.map(function(p){return '<div class="pc card" style="padding:8px 10px"><span class="av">'+(p.avatar||'👤')+'</span><div style="font-size:.7rem">'+p.name+(p.id===state.host?' 👑':'')+'</div></div>'}).join('');
+           $('mp-wait').textContent=players.length>=5?'✅ جاهز للبدء ('+players.length+' لاعب)':'بانتظار اللاعبين ('+players.length+'/5)';
+           var b=$('mp-start');if(b)b.hidden=!(host&&players.length>=5)}
+          function leave(){try{sock.disconnect()}catch(e){}sock=null;room=null;players=[];$('mp-room').hidden=true;$('mp-game').hidden=true;$('mp-lobby').hidden=false;st('')}
+
+          function startGame(){$('mp-room').hidden=true;var g=$('mp-game');g.hidden=false;
+           g.innerHTML='<div class="gwrap night"><div class="gtop"><button class="gb" id="mp-x">✕</button><b id="mp-st"></b><span id="mp-ph">🌙</span></div>'+
+            '<div id="mp-gp"></div><div id="mp-log" class="card"></div><div id="mp-act" class="card"></div></div>';
+           $('mp-x').onclick=function(){if(confirm('مغادرة اللعبة؟'))leave()};renderPlayers()}
+          function renderPlayers(){var w=$('mp-gp');if(!w)return;w.innerHTML=players.map(function(p){return '<div class="pc card'+(p.id===myId?' me':'')+'" id="pc_'+p.id+'"><span class="av">'+(p.avatar||'👤')+'</span><span>'+p.name+'</span></div>'}).join('')}
+          function phase(ph,msg){var w=document.querySelector('#mp-game .gwrap');if(w)w.className='gwrap '+ph;var s=$('mp-st');if(s)s.textContent=msg;var i=$('mp-ph');if(i)i.textContent=ph==='night'?'🌙':'☀️';say(msg,'n')}
+          function say(h,c){var l=$('mp-log');if(!l)return;var d=E(c,h);l.appendChild(d);l.scrollTop=l.scrollHeight}
+          function act(html){var a=$('mp-act');if(a)a.innerHTML=html}
+          function clearPick(){document.querySelectorAll('#mp-gp .pc').forEach(function(e){e.classList.remove('pk');e.onclick=null})}
+          function pickFrom(ids){clearPick();ids.forEach(function(id){var e=$('pc_'+id);if(e)e.classList.add('pk')})}
+
+          function roleReveal(d){var g=$('mp-game');var names={wolf:'🐺 ذئب',vil:'🧑‍🌾 قروي',seer:'🔮 عرّافة',doc:'🩺 طبيب',hunt:'🏹 صياد'};
+           var label=(d.roleInfo&&d.roleInfo.name)||names[d.role]||d.role;
+           var o=E('rv','<div class="card fc"><div class="big">🎭</div><h2>دورك: '+label+'</h2>'+(d.wolfMates&&d.wolfMates.length?'<p>رفاقك: '+d.wolfMates.join('، ')+'</p>':'')+'<button class="gb pr">فهمت</button></div>');
+           g.appendChild(o);o.querySelector('button').onclick=function(){o.remove()}}
+          function nightAction(a){
+           if(!a||a.type==='sleep'){act('<p>😴 انتظر، الليل جارٍ...</p>');return}
+           var targets=a.targets||[];
+           var title={wolf_kill:'🐺 اختر ضحيتك',seer_check:'🔮 اختر من تفحص',bodyguard:'🛡️ اختر من تحمي'}[a.type]||'اختر هدفاً';
+           act('<p>'+title+'</p>');var sel=null;
+           pickFrom(targets.map(function(p){return p.id}));
+           targets.forEach(function(p){var e=$('pc_'+p.id);if(e)e.onclick=function(){sel=p.id;clearPick();act('<p>تم الاختيار ✓</p>')}});
+           var skip=document.createElement('button');skip.className='gb';skip.textContent='تخطي';
+           skip.onclick=function(){clearPick();sock.emit('night:submit',{type:a.type,targetId:sel})};
+           $('mp-act').appendChild(skip)}
+          function voteUI(cands){act('<p>🗳️ صوّت لطرد لاعب</p>');pickFrom(cands.map(function(p){return p.id}));
+           cands.forEach(function(p){var e=$('pc_'+p.id);if(e)e.onclick=function(){clearPick();sock.emit('vote:submit',{targetId:p.id});act('<p>تم التصويت ✓</p>')}})}
+          function huntUI(targets){modal('🏹 رصاصتك الأخيرة','اختر من تصطحبه معك',targets)}
+          function modal(title,txt,targets){var g=$('mp-game');var o=E('rv','<div class="card fc"><h2>'+title+'</h2><p>'+(txt||'')+'</p><div id="mp-mt" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px"></div></div>');
+           g.appendChild(o);
+           if(targets){o.querySelector('#mp-mt').innerHTML=targets.map(function(p){return '<button class="gb" data-id="'+p.id+'">'+p.name+'</button>'}).join('');
+            o.querySelectorAll('[data-id]').forEach(function(b){b.onclick=function(){sock.emit('hunter:submit',{targetId:b.dataset.id});o.remove()}})}
+           else setTimeout(function(){o.remove()},3200)}
+          function gend(d){var g=$('mp-game'),me=(d.players||[]).filter(function(p){return p.id===myId})[0];
+           var o=E('rv','<div class="card fc"><div class="big">'+(d.winner==='v'?'🏆':'🐺')+'</div><h2>'+(d.winner==='v'?'انتصرت القرية!':'انتصرت الذئاب!')+'</h2><button class="gb pr" id="mp-ag">رجوع للوبي</button></div>');
+           g.appendChild(o);$('mp-ag').onclick=function(){o.remove();leave()}}
           })();
           EOF
           cat > native/LGIconPlugin.java <<'EOF'
@@ -281,6 +408,7 @@ jobs:
       - name: build apk
         run: |
           npm install
+          cp node_modules/socket.io-client/dist/socket.io.min.js www/
           npx cap add android
           cp native/*.java android/app/src/main/java/sh/surge/loupgarouvg/
           sed -i 's/minSdkVersion = .*/minSdkVersion = 28/' android/variables.gradle
