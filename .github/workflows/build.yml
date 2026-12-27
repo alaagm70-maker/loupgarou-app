@@ -1550,6 +1550,21 @@ jobs:
         function mbLabel(){mbB.textContent='💨 ضبابية الحركة (MAX): '+(mbOn?'مفعّلة':'مطفأة')}
         mbB.onclick=function(){mbOn=!mbOn;localStorage.setItem('lg_mb',mbOn?'1':'0');mbLabel()};
         mbLabel();
+        var MX_FX_DEF={noise:1,normal:1,rough:1,ao:1,sun:1,poly:1,coat:1,refl:1,fog:1,mb:localStorage.getItem('lg_mb')==='1',bloom:1,aces:1};
+        var MX_FX=Object.assign({},MX_FX_DEF);
+        try{Object.assign(MX_FX,JSON.parse(localStorage.getItem('lg_mx_fx')||'{}'))}catch(e){}
+        var MX_FX_LBL=[
+         ['noise','Procedural Noise'],['normal','Normal Mapping'],['rough','Roughness Map'],
+         ['ao','Ambient Occlusion'],['sun','A Low Sun'],['poly','High Poly Mesh'],
+         ['coat','Clear Coat'],['refl','Planer Reflection'],['fog','Volumetric Fog'],
+         ['mb','Motion Blur'],['bloom','Emmesive Bloom'],['aces','ACES Filmic Tone Mapping']
+        ];
+        function mxFxSave(){
+         localStorage.setItem('lg_mx_fx',JSON.stringify(MX_FX));
+         localStorage.setItem('lg_mb',MX_FX.mb?'1':'0');
+         mbOn=!!MX_FX.mb;
+         if(X){X.m.clear();X.g={};mxN=0}
+        }
         /* ═══ إعدادات الغرافيك ═══ */
         (function(){
          var box=document.createElement('div');box.id='ms-cfg';
@@ -1569,7 +1584,17 @@ jobs:
          slider('الضباب (الوضع العادي)','fog',0,100,10,'٪');
          slider('السطوع (الوضع العادي)','exp',80,200,5,'٪');
          inner.appendChild(mxB);inner.appendChild(mbB);mxB.style.cssText=mbB.style.cssText='width:100%;height:auto;padding:11px;border-radius:99px';
-         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
+         var fxTitle=document.createElement('div');
+         fxTitle.textContent='✨ مؤثرات MAX (12)';
+         fxTitle.style.cssText='font-weight:700;color:#f1c40f;margin-top:6px';
+         inner.appendChild(fxTitle);
+         MX_FX_LBL.forEach(function(it){
+          var k=it[0],lbl=it[1];
+          var b=btn('',function(){MX_FX[k]=!MX_FX[k];mxFxSave();syncFx()});
+          function syncFx(){b.textContent=(MX_FX[k]?'✅ ':'⬜ ')+lbl;b.style.borderColor=MX_FX[k]?'#f1c40f':'#fff8'}
+          syncFx();
+         });
+         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');localStorage.removeItem('lg_mx_fx');localStorage.removeItem('lg_mb');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
          btn('رجوع',function(){box.style.display='none'});
          var open=document.createElement('button');open.type='button';open.textContent='⚙️ إعدادات الغرافيك';open.onclick=function(){box.style.display='block'};
          $('ms-exit').parentNode.insertBefore(open,$('ms-exit'));
@@ -3217,6 +3242,21 @@ jobs:
         function mbLabel(){mbB.textContent='💨 ضبابية الحركة (MAX): '+(mbOn?'مفعّلة':'مطفأة')}
         mbB.onclick=function(){mbOn=!mbOn;localStorage.setItem('lg_mb',mbOn?'1':'0');mbLabel()};
         mbLabel();
+        var MX_FX_DEF={noise:1,normal:1,rough:1,ao:1,sun:1,poly:1,coat:1,refl:1,fog:1,mb:localStorage.getItem('lg_mb')==='1',bloom:1,aces:1};
+        var MX_FX=Object.assign({},MX_FX_DEF);
+        try{Object.assign(MX_FX,JSON.parse(localStorage.getItem('lg_mx_fx')||'{}'))}catch(e){}
+        var MX_FX_LBL=[
+         ['noise','Procedural Noise'],['normal','Normal Mapping'],['rough','Roughness Map'],
+         ['ao','Ambient Occlusion'],['sun','A Low Sun'],['poly','High Poly Mesh'],
+         ['coat','Clear Coat'],['refl','Planer Reflection'],['fog','Volumetric Fog'],
+         ['mb','Motion Blur'],['bloom','Emmesive Bloom'],['aces','ACES Filmic Tone Mapping']
+        ];
+        function mxFxSave(){
+         localStorage.setItem('lg_mx_fx',JSON.stringify(MX_FX));
+         localStorage.setItem('lg_mb',MX_FX.mb?'1':'0');
+         mbOn=!!MX_FX.mb;
+         if(X){X.m.clear();X.g={};mxN=0}
+        }
         /* ═══ إعدادات الغرافيك ═══ */
         (function(){
          var box=document.createElement('div');box.id='ms-cfg';
@@ -3236,7 +3276,17 @@ jobs:
          slider('الضباب (الوضع العادي)','fog',0,100,10,'٪');
          slider('السطوع (الوضع العادي)','exp',80,200,5,'٪');
          inner.appendChild(mxB);inner.appendChild(mbB);mxB.style.cssText=mbB.style.cssText='width:100%;height:auto;padding:11px;border-radius:99px';
-         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
+         var fxTitle=document.createElement('div');
+         fxTitle.textContent='✨ مؤثرات MAX (12)';
+         fxTitle.style.cssText='font-weight:700;color:#f1c40f;margin-top:6px';
+         inner.appendChild(fxTitle);
+         MX_FX_LBL.forEach(function(it){
+          var k=it[0],lbl=it[1];
+          var b=btn('',function(){MX_FX[k]=!MX_FX[k];mxFxSave();syncFx()});
+          function syncFx(){b.textContent=(MX_FX[k]?'✅ ':'⬜ ')+lbl;b.style.borderColor=MX_FX[k]?'#f1c40f':'#fff8'}
+          syncFx();
+         });
+         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');localStorage.removeItem('lg_mx_fx');localStorage.removeItem('lg_mb');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
          btn('رجوع',function(){box.style.display='none'});
          var open=document.createElement('button');open.type='button';open.textContent='⚙️ إعدادات الغرافيك';open.onclick=function(){box.style.display='block'};
          $('ms-exit').parentNode.insertBefore(open,$('ms-exit'));
