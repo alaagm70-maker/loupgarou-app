@@ -96,7 +96,7 @@ jobs:
         <button data-b="build" style="right:20px;bottom:260px">بناء</button><button data-b="pause" style="left:12px;top:10px">⏸</button></div>
         <div id="ms-pause"><h2 id="ms-h"></h2><p id="ms-p"></p><button id="ms-go">متابعة</button><button id="ms-exit">خروج</button></div>
         </div>
-        <script src="three.min.js"></script><script src="socket.io.min.js"></script><script src="app.js"></script><script src="game.js"></script><script src="mp.js"></script><script src="ui.js"></script><script src="fx.js"></script><script src="ms.js"></script><script src="acct.js"></script></body></html>
+        <script src="three.min.js"></script><script src="socket.io.min.js"></script><script src="app.js"></script><script src="game.js"></script><script src="mp.js"></script><script src="ui.js"></script><script src="fx.js"></script><script src="ms.js"></script><script src="acct.js"></script><script src="btns.js"></script></body></html>
         EOF
         cat > www/app.css <<'EOF'
         *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -1594,6 +1594,69 @@ jobs:
          if(a.dailyRewardDate===d){alert('لقد حصلت على المكافأة اليومية اليوم بالفعل. حاول غداً.');return}
          a.dailyRewardDate=d;a.credits+=50;save(a);alert('تمت إضافة 50 كردت إلى حسابك كمكافأة يومية.')};
         save(load());setInterval(show,3000);
+        })();
+        /* ═══ أكواد الترقية من موقع اللعبة (تُقرأ كنص ولا تُنفَّذ) ═══ */
+        (function(){'use strict';
+        var SITE='https://loupgarouvg.surge.sh',PAGES=['/olders.html','/'],CACHE='lg_codes_cache';
+        window.lgParseCodes=function(html){
+         var codes=[],m,re=/(?:originalCodes|fileCodes)\s*=\s*\[([\s\S]*?)\]/g;
+         while((m=re.exec(html))){(m[1].match(/['"][A-Z0-9][A-Z0-9-]{5,}['"]/g)||[]).forEach(function(c){codes.push(c.slice(1,-1))})}
+         var v=html.match(/PROMO_CODES\[code\]\s*=\s*\{\s*tickets:\s*(\d+)[\s\S]{0,80}?loopCoins:\s*(\d+)[\s\S]{0,80}?credits:\s*(\d+)/);
+         return codes.length&&v?{codes:codes,t:+v[1],c:+v[2],k:+v[3]}:null};
+        function get(i){if(i>=PAGES.length)return Promise.reject();
+         return fetch(SITE+PAGES[i]+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()})
+          .then(function(t){var d=window.lgParseCodes(t);if(!d)throw 0;localStorage.setItem(CACHE,JSON.stringify(d));return d}).catch(function(){return get(i+1)})}
+        var sec=document.getElementById('settings'),reset=document.getElementById('s-reset');if(!sec)return;
+        var row=document.createElement('div');row.className='row card';
+        var input=document.createElement('input');input.className='field';input.placeholder='كود الترقية';input.autocapitalize='characters';input.style.cssText='flex:1;min-width:0;margin:0';
+        var b=document.createElement('button');b.type='button';b.className='gb';b.textContent='تفعيل';row.append(input,b);sec.insertBefore(row,reset);
+        b.onclick=function(){var code=input.value.trim().toUpperCase();if(!code)return alert('يرجى إدخال الكود أولاً.');
+         b.disabled=true;
+         get(0).catch(function(){var c=JSON.parse(localStorage.getItem(CACHE)||'null');if(!c)throw 0;return c}).then(function(d){
+          if(d.codes.indexOf(code)<0)return alert('هذا الكود غير صالح.');
+          var a;try{a=JSON.parse(localStorage.getItem('louppyFreeAccount'))}catch(e){}a=a||{tickets:6,loopCoins:200,credits:50,dailyRewardDate:'',redeemedCodes:{}};
+          a.redeemedCodes=a.redeemedCodes||{};if(a.redeemedCodes[code])return alert('هذا الكود قد استُخدم سابقاً.');
+          a.tickets+=d.t;a.loopCoins+=d.c;a.credits+=d.k;a.redeemedCodes[code]=new Date().toISOString();
+          localStorage.setItem('louppyFreeAccount',JSON.stringify(a));input.value='';alert('تم تفعيل الكود وإضافة المكافآت.')})
+         .catch(function(){alert('تعذر جلب الأكواد من الموقع. تحقق من الإنترنت وحاول مجدداً.')}).then(function(){b.disabled=false})};
+        })();
+        EOF
+        cat > www/btns.js <<'EOF'
+        /* ═══ تخصيص أزرار المهمات: المكان والحجم والشفافية ═══ */
+        (function(){'use strict';
+        var ms=document.getElementById('ms'),pause=document.getElementById('ms-pause'),layer=document.getElementById('ms-t');if(!ms||!layer)return;
+        var KEY='lg_btns',cfg={},sel=null,editing=false,drag=null;
+        try{cfg=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+        var els=[].slice.call(layer.querySelectorAll('button[data-b],#ms-stick')).filter(function(e){return !/^(prev|next)$/.test(e.dataset.b||'')});
+        var orig=els.map(function(e){return e.getAttribute('style')||''});
+        function id(e){return e.dataset.b||'stick'}
+        function base(e){return id(e)==='stick'?110:id(e)==='fire'?76:56}
+        function apply(){els.forEach(function(e,i){var c=cfg[id(e)];if(!c){e.setAttribute('style',orig[i]);return}
+         if(c.x!=null){e.style.left='calc('+(c.x*100)+'% - '+(base(e)*c.s/2)+'px)';e.style.top='calc('+(c.y*100)+'% - '+(base(e)*c.s/2)+'px)';e.style.right=e.style.bottom='auto'}
+         e.style.width=e.style.height=base(e)*c.s+'px';e.style.opacity=c.o})}
+        function save(){localStorage.setItem(KEY,JSON.stringify(cfg))}
+        function conf(e){return cfg[id(e)]||(cfg[id(e)]={x:null,y:null,s:1,o:1})}
+        var bar=document.createElement('div');
+        bar.style.cssText='position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:10;display:none;width:min(92%,340px);background:#000e;border:1px solid #f1c40f;border-radius:16px;padding:8px 12px;text-align:center;font-size:.8rem';
+        bar.innerHTML='<div id="bt-n">اسحب زراً لتحريكه، والمسه لتعديله</div><label>الحجم <input id="bt-s" type="range" min="60" max="180" step="5"></label><br><label>الشفافية <input id="bt-o" type="range" min="15" max="100" step="5"></label><div style="display:flex;gap:6px;justify-content:center;margin-top:6px"></div>';
+        ms.appendChild(bar);
+        var S=bar.querySelector('#bt-s'),O=bar.querySelector('#bt-o');S.style.cssText=O.style.cssText='touch-action:pan-x;direction:ltr;vertical-align:middle';
+        function btn(t,fn){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='width:auto;height:auto;padding:6px 16px;border-radius:99px';b.onclick=fn;bar.lastChild.appendChild(b)}
+        function pick(e){if(sel)sel.style.outline='';sel=e;e.style.outline='2px dashed #f1c40f';var c=conf(e);S.value=c.s*100;O.value=c.o*100;bar.querySelector('#bt-n').textContent='المحدد: '+(id(e)==='stick'?'عصا المشي':e.textContent.trim())}
+        S.oninput=function(){if(!sel)return;conf(sel).s=S.value/100;apply();sel.style.outline='2px dashed #f1c40f';save()};
+        O.oninput=function(){if(!sel)return;conf(sel).o=O.value/100;apply();sel.style.outline='2px dashed #f1c40f';save()};
+        function stop(){editing=false;sel=null;drag=null;bar.style.display='none';layer.style.display='';pause.style.display='flex';apply()}
+        btn('تم',stop);btn('الافتراضي',function(){cfg={};save();sel=null;apply()});
+        var open=document.createElement('button');open.type='button';open.textContent='🕹️ تخصيص الأزرار';
+        open.onclick=function(){editing=true;pause.style.display='none';bar.style.display='block';layer.style.display='block'};
+        pause.insertBefore(open,document.getElementById('ms-exit'));
+        els.forEach(function(e){
+         e.addEventListener('pointerdown',function(ev){if(!editing)return;ev.preventDefault();ev.stopPropagation();pick(e);drag={e:e,x:ev.clientX,y:ev.clientY,on:false};try{e.setPointerCapture(ev.pointerId)}catch(x){}});
+         e.addEventListener('pointermove',function(ev){if(!drag||drag.e!==e)return;if(!drag.on&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<8)return;drag.on=true;
+          var r=ms.getBoundingClientRect(),c=conf(e);c.x=Math.max(.04,Math.min(.96,(ev.clientX-r.left)/r.width));c.y=Math.max(.06,Math.min(.94,(ev.clientY-r.top)/r.height));apply();e.style.outline='2px dashed #f1c40f'});
+         ['pointerup','pointercancel'].forEach(function(n){e.addEventListener(n,function(){if(drag){drag=null;save()}})});
+        });
+        apply();
         })();
         EOF
     - name: build
@@ -1700,7 +1763,7 @@ jobs:
         <button data-b="build" style="right:20px;bottom:260px">بناء</button><button data-b="pause" style="left:12px;top:10px">⏸</button></div>
         <div id="ms-pause"><h2 id="ms-h"></h2><p id="ms-p"></p><button id="ms-go">متابعة</button><button id="ms-exit">خروج</button></div>
         </div>
-        <script src="three.min.js"></script><script src="socket.io.min.js"></script><script src="app.js"></script><script src="game.js"></script><script src="mp.js"></script><script src="ui.js"></script><script src="fx.js"></script><script src="ms.js"></script><script src="acct.js"></script></body></html>
+        <script src="three.min.js"></script><script src="socket.io.min.js"></script><script src="app.js"></script><script src="game.js"></script><script src="mp.js"></script><script src="ui.js"></script><script src="fx.js"></script><script src="ms.js"></script><script src="acct.js"></script><script src="btns.js"></script></body></html>
         EOF
         cat > www/app.css <<'EOF'
         *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -3198,6 +3261,69 @@ jobs:
          if(a.dailyRewardDate===d){alert('لقد حصلت على المكافأة اليومية اليوم بالفعل. حاول غداً.');return}
          a.dailyRewardDate=d;a.credits+=50;save(a);alert('تمت إضافة 50 كردت إلى حسابك كمكافأة يومية.')};
         save(load());setInterval(show,3000);
+        })();
+        /* ═══ أكواد الترقية من موقع اللعبة (تُقرأ كنص ولا تُنفَّذ) ═══ */
+        (function(){'use strict';
+        var SITE='https://loupgarouvg.surge.sh',PAGES=['/olders.html','/'],CACHE='lg_codes_cache';
+        window.lgParseCodes=function(html){
+         var codes=[],m,re=/(?:originalCodes|fileCodes)\s*=\s*\[([\s\S]*?)\]/g;
+         while((m=re.exec(html))){(m[1].match(/['"][A-Z0-9][A-Z0-9-]{5,}['"]/g)||[]).forEach(function(c){codes.push(c.slice(1,-1))})}
+         var v=html.match(/PROMO_CODES\[code\]\s*=\s*\{\s*tickets:\s*(\d+)[\s\S]{0,80}?loopCoins:\s*(\d+)[\s\S]{0,80}?credits:\s*(\d+)/);
+         return codes.length&&v?{codes:codes,t:+v[1],c:+v[2],k:+v[3]}:null};
+        function get(i){if(i>=PAGES.length)return Promise.reject();
+         return fetch(SITE+PAGES[i]+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()})
+          .then(function(t){var d=window.lgParseCodes(t);if(!d)throw 0;localStorage.setItem(CACHE,JSON.stringify(d));return d}).catch(function(){return get(i+1)})}
+        var sec=document.getElementById('settings'),reset=document.getElementById('s-reset');if(!sec)return;
+        var row=document.createElement('div');row.className='row card';
+        var input=document.createElement('input');input.className='field';input.placeholder='كود الترقية';input.autocapitalize='characters';input.style.cssText='flex:1;min-width:0;margin:0';
+        var b=document.createElement('button');b.type='button';b.className='gb';b.textContent='تفعيل';row.append(input,b);sec.insertBefore(row,reset);
+        b.onclick=function(){var code=input.value.trim().toUpperCase();if(!code)return alert('يرجى إدخال الكود أولاً.');
+         b.disabled=true;
+         get(0).catch(function(){var c=JSON.parse(localStorage.getItem(CACHE)||'null');if(!c)throw 0;return c}).then(function(d){
+          if(d.codes.indexOf(code)<0)return alert('هذا الكود غير صالح.');
+          var a;try{a=JSON.parse(localStorage.getItem('louppyFreeAccount'))}catch(e){}a=a||{tickets:6,loopCoins:200,credits:50,dailyRewardDate:'',redeemedCodes:{}};
+          a.redeemedCodes=a.redeemedCodes||{};if(a.redeemedCodes[code])return alert('هذا الكود قد استُخدم سابقاً.');
+          a.tickets+=d.t;a.loopCoins+=d.c;a.credits+=d.k;a.redeemedCodes[code]=new Date().toISOString();
+          localStorage.setItem('louppyFreeAccount',JSON.stringify(a));input.value='';alert('تم تفعيل الكود وإضافة المكافآت.')})
+         .catch(function(){alert('تعذر جلب الأكواد من الموقع. تحقق من الإنترنت وحاول مجدداً.')}).then(function(){b.disabled=false})};
+        })();
+        EOF
+        cat > www/btns.js <<'EOF'
+        /* ═══ تخصيص أزرار المهمات: المكان والحجم والشفافية ═══ */
+        (function(){'use strict';
+        var ms=document.getElementById('ms'),pause=document.getElementById('ms-pause'),layer=document.getElementById('ms-t');if(!ms||!layer)return;
+        var KEY='lg_btns',cfg={},sel=null,editing=false,drag=null;
+        try{cfg=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+        var els=[].slice.call(layer.querySelectorAll('button[data-b],#ms-stick')).filter(function(e){return !/^(prev|next)$/.test(e.dataset.b||'')});
+        var orig=els.map(function(e){return e.getAttribute('style')||''});
+        function id(e){return e.dataset.b||'stick'}
+        function base(e){return id(e)==='stick'?110:id(e)==='fire'?76:56}
+        function apply(){els.forEach(function(e,i){var c=cfg[id(e)];if(!c){e.setAttribute('style',orig[i]);return}
+         if(c.x!=null){e.style.left='calc('+(c.x*100)+'% - '+(base(e)*c.s/2)+'px)';e.style.top='calc('+(c.y*100)+'% - '+(base(e)*c.s/2)+'px)';e.style.right=e.style.bottom='auto'}
+         e.style.width=e.style.height=base(e)*c.s+'px';e.style.opacity=c.o})}
+        function save(){localStorage.setItem(KEY,JSON.stringify(cfg))}
+        function conf(e){return cfg[id(e)]||(cfg[id(e)]={x:null,y:null,s:1,o:1})}
+        var bar=document.createElement('div');
+        bar.style.cssText='position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:10;display:none;width:min(92%,340px);background:#000e;border:1px solid #f1c40f;border-radius:16px;padding:8px 12px;text-align:center;font-size:.8rem';
+        bar.innerHTML='<div id="bt-n">اسحب زراً لتحريكه، والمسه لتعديله</div><label>الحجم <input id="bt-s" type="range" min="60" max="180" step="5"></label><br><label>الشفافية <input id="bt-o" type="range" min="15" max="100" step="5"></label><div style="display:flex;gap:6px;justify-content:center;margin-top:6px"></div>';
+        ms.appendChild(bar);
+        var S=bar.querySelector('#bt-s'),O=bar.querySelector('#bt-o');S.style.cssText=O.style.cssText='touch-action:pan-x;direction:ltr;vertical-align:middle';
+        function btn(t,fn){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='width:auto;height:auto;padding:6px 16px;border-radius:99px';b.onclick=fn;bar.lastChild.appendChild(b)}
+        function pick(e){if(sel)sel.style.outline='';sel=e;e.style.outline='2px dashed #f1c40f';var c=conf(e);S.value=c.s*100;O.value=c.o*100;bar.querySelector('#bt-n').textContent='المحدد: '+(id(e)==='stick'?'عصا المشي':e.textContent.trim())}
+        S.oninput=function(){if(!sel)return;conf(sel).s=S.value/100;apply();sel.style.outline='2px dashed #f1c40f';save()};
+        O.oninput=function(){if(!sel)return;conf(sel).o=O.value/100;apply();sel.style.outline='2px dashed #f1c40f';save()};
+        function stop(){editing=false;sel=null;drag=null;bar.style.display='none';layer.style.display='';pause.style.display='flex';apply()}
+        btn('تم',stop);btn('الافتراضي',function(){cfg={};save();sel=null;apply()});
+        var open=document.createElement('button');open.type='button';open.textContent='🕹️ تخصيص الأزرار';
+        open.onclick=function(){editing=true;pause.style.display='none';bar.style.display='block';layer.style.display='block'};
+        pause.insertBefore(open,document.getElementById('ms-exit'));
+        els.forEach(function(e){
+         e.addEventListener('pointerdown',function(ev){if(!editing)return;ev.preventDefault();ev.stopPropagation();pick(e);drag={e:e,x:ev.clientX,y:ev.clientY,on:false};try{e.setPointerCapture(ev.pointerId)}catch(x){}});
+         e.addEventListener('pointermove',function(ev){if(!drag||drag.e!==e)return;if(!drag.on&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<8)return;drag.on=true;
+          var r=ms.getBoundingClientRect(),c=conf(e);c.x=Math.max(.04,Math.min(.96,(ev.clientX-r.left)/r.width));c.y=Math.max(.06,Math.min(.94,(ev.clientY-r.top)/r.height));apply();e.style.outline='2px dashed #f1c40f'});
+         ['pointerup','pointercancel'].forEach(function(n){e.addEventListener(n,function(){if(drag){drag=null;save()}})});
+        });
+        apply();
         })();
         EOF
     - name: build
