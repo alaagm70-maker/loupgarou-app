@@ -1456,15 +1456,16 @@ jobs:
         function mxMaterial(o,ground,water){var k=o.uuid+(ground?water?'w':'g':''),m=X.m.get(k);if(m)return m;
          if(o.isMeshBasicMaterial){var c=o.color;if(!o.map&&o.depthWrite!==undefined&&c.r>.9&&c.g<.95&&c.b<.75){m=o.clone();m.color.multiplyScalar(3)}else m=o}
          else{var hex=o.color.getHex(),eye=hex===0xff2200;
-          m=new T.MeshPhysicalMaterial({color:o.color,side:o.side,transparent:o.transparent,opacity:o.opacity,map:X.tx.c,normalMap:X.tx.n,roughnessMap:X.tx.r,
-           normalScale:new T.Vector2(ground?.9:.35,ground?.9:.35),roughness:water?.15:ground?1:.75,metalness:o.isMeshPhongMaterial?.55:0,clearcoat:!ground&&o.isMeshPhongMaterial?1:0,clearcoatRoughness:.2,envMap:X.env,envMapIntensity:water?.6:.22});
+          var P_={color:o.color,side:o.side,transparent:o.transparent,opacity:o.opacity,map:X.tx.c,normalMap:X.tx.n,roughnessMap:X.tx.r,
+           normalScale:new T.Vector2(ground?.9:.35,ground?.9:.35),roughness:water?.15:ground?1:.75,metalness:o.isMeshPhongMaterial?.55:0,clearcoat:!ground&&o.isMeshPhongMaterial?1:0,clearcoatRoughness:.2,envMap:X.env,envMapIntensity:water?.6:.22};var cc=!ground&&o.isMeshPhongMaterial&&FXC.coat;if(!cc){delete P_.clearcoat;delete P_.clearcoatRoughness}if(cc)m=new T.MeshPhysicalMaterial(P_);else{var ro=P_.roughness;delete P_.roughness;delete P_.metalness;delete P_.envMap;delete P_.envMapIntensity;delete P_.roughnessMap;
+            P_.specularMap=X.tx.r;P_.specular=new T.Color(water?0x99bbdd:ro<.9?0x555555:0x0c0c0c);P_.shininess=water?90:ro<.9?45:8;m=new T.MeshPhongMaterial(P_)}
           if(o===LM||o===TM){m.clearcoat=0;m.roughness=1;m.envMapIntensity=.1;m.side=T.DoubleSide;m.normalScale.set(.8,.8)}
           if(eye){m.emissive.setHex(hex);m.emissiveIntensity=5}
           if(ground){m.customProgramCacheKey=function(){return 'mxground'+(water?1:0)};m.onBeforeCompile=function(s){s.uniforms.tR={value:X.refl.texture};s.uniforms.rM=X.rm;s.uniforms.rK=X.rk||(X.rk={value:1});X.rk.value=FXC.reflect;
            s.vertexShader='uniform mat4 rM;varying vec4 vR;\n'+s.vertexShader.replace('#include <uv_vertex>','vUv=(modelMatrix*vec4(position,1.)).xz*.22;').replace('#include <fog_vertex>','#include <fog_vertex>\nvR=rM*modelMatrix*vec4(transformed,1.);');
            s.fragmentShader='uniform float rK;uniform sampler2D tR;varying vec4 vR;\n'+s.fragmentShader.replace('#include <fog_fragment>',
             'float wet='+(water?'.75':'smoothstep(.8,.68,texture2D(map,vUv*.13).r)*.55')+';vec2 q=vR.xy/vR.w+(texture2D(normalMap,vUv*.7).xy-.5)*.025;gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(tR,q).rgb,wet*rK);\n#include <fog_fragment>')}}}
-         if(m!==o&&m.isMeshPhysicalMaterial){var F=fxTex();if(!FXC.noise)m.map=F.c;if(!FXC.normal)m.normalMap=F.n;if(!FXC.rough)m.roughnessMap=F.r;if(!FXC.coat)m.clearcoat=0}
+         if(m!==o&&(m.isMeshStandardMaterial||m.isMeshPhongMaterial)){var F=fxTex();if(!FXC.noise)m.map=F.c;if(!FXC.normal)m.normalMap=F.n;if(!FXC.rough){if(m.isMeshPhongMaterial)m.specularMap=F.r;else m.roughnessMap=F.r}if(!FXC.coat)m.clearcoat=0}
          X.m.set(k,m);return m}
         function mxPine(){var P_=[],U_=[];[[1.85,1.8,-2.25],[1.5,1.7,-1.15],[1.15,1.6,-.1],[.75,1.5,.95]].forEach(function(d,i){
          var c=new T.ConeGeometry(d[0],d[1],11,2,true).toNonIndexed(),a=c.attributes.position,u=c.attributes.uv;
@@ -1549,8 +1550,9 @@ jobs:
          catch(e){console.warn('MAX',e);R.setRenderTarget(null);if(!mxBad&&full)mxBad=true;else{MX=false;mxOff();mxLabel()}}}
         function mxOff(){if(R.toneMapping){R.toneMapping=T.NoToneMapping;S.traverse(function(o){if(o.material)o.material.needsUpdate=true})}if(!X)return;mxSky(false);mxDecor(false);mxApply(false);R.shadowMap.enabled=false;R.shadowMap.autoUpdate=true;sun.castShadow=false;shadowMat.opacity=.32;R.setRenderTarget(null)}
         var mxB=document.createElement('button');mxB.type='button';mxB.className='btn btn-dark';
-        function mxLabel(){mxB.textContent='🎨 الغرافيك: '+(MX?'MAX':'العادي')}
-        cv.addEventListener('webglcontextlost',function(e){e.preventDefault();if(MX){localStorage.setItem('lg_gfx','normal');location.reload()}});
+        function mxLabel(){mxB.textContent='🎨 الغرافيك: '+(MX?'MAX 2':'العادي')}
+        if(localStorage.getItem('lg_maxfail')){localStorage.removeItem('lg_maxfail');setTimeout(function(){alert('توقف MAX لأن ذاكرة رسوميات الجهاز لم تكفِ، فعدنا إلى العادي. أطفئ High Poly وPlanar Reflection ثم جرّب مجدداً.')},800)}
+        cv.addEventListener('webglcontextlost',function(e){e.preventDefault();if(MX){localStorage.setItem('lg_gfx','normal');localStorage.setItem('lg_maxfail','1');location.reload()}});
         mxB.onclick=function(){MX=!MX;localStorage.setItem('lg_gfx',MX?'max':'normal');mxLabel();
          mxOff();if(mxHud)mxHud.style.display='none';mxLv=-1;mxBad=false;mxN=0;if(X)X.t=0;size()};
         mxLabel();$('ms-exit').parentNode.appendChild(mxB);
@@ -3141,15 +3143,16 @@ jobs:
         function mxMaterial(o,ground,water){var k=o.uuid+(ground?water?'w':'g':''),m=X.m.get(k);if(m)return m;
          if(o.isMeshBasicMaterial){var c=o.color;if(!o.map&&o.depthWrite!==undefined&&c.r>.9&&c.g<.95&&c.b<.75){m=o.clone();m.color.multiplyScalar(3)}else m=o}
          else{var hex=o.color.getHex(),eye=hex===0xff2200;
-          m=new T.MeshPhysicalMaterial({color:o.color,side:o.side,transparent:o.transparent,opacity:o.opacity,map:X.tx.c,normalMap:X.tx.n,roughnessMap:X.tx.r,
-           normalScale:new T.Vector2(ground?.9:.35,ground?.9:.35),roughness:water?.15:ground?1:.75,metalness:o.isMeshPhongMaterial?.55:0,clearcoat:!ground&&o.isMeshPhongMaterial?1:0,clearcoatRoughness:.2,envMap:X.env,envMapIntensity:water?.6:.22});
+          var P_={color:o.color,side:o.side,transparent:o.transparent,opacity:o.opacity,map:X.tx.c,normalMap:X.tx.n,roughnessMap:X.tx.r,
+           normalScale:new T.Vector2(ground?.9:.35,ground?.9:.35),roughness:water?.15:ground?1:.75,metalness:o.isMeshPhongMaterial?.55:0,clearcoat:!ground&&o.isMeshPhongMaterial?1:0,clearcoatRoughness:.2,envMap:X.env,envMapIntensity:water?.6:.22};var cc=!ground&&o.isMeshPhongMaterial&&FXC.coat;if(!cc){delete P_.clearcoat;delete P_.clearcoatRoughness}if(cc)m=new T.MeshPhysicalMaterial(P_);else{var ro=P_.roughness;delete P_.roughness;delete P_.metalness;delete P_.envMap;delete P_.envMapIntensity;delete P_.roughnessMap;
+            P_.specularMap=X.tx.r;P_.specular=new T.Color(water?0x99bbdd:ro<.9?0x555555:0x0c0c0c);P_.shininess=water?90:ro<.9?45:8;m=new T.MeshPhongMaterial(P_)}
           if(o===LM||o===TM){m.clearcoat=0;m.roughness=1;m.envMapIntensity=.1;m.side=T.DoubleSide;m.normalScale.set(.8,.8)}
           if(eye){m.emissive.setHex(hex);m.emissiveIntensity=5}
           if(ground){m.customProgramCacheKey=function(){return 'mxground'+(water?1:0)};m.onBeforeCompile=function(s){s.uniforms.tR={value:X.refl.texture};s.uniforms.rM=X.rm;s.uniforms.rK=X.rk||(X.rk={value:1});X.rk.value=FXC.reflect;
            s.vertexShader='uniform mat4 rM;varying vec4 vR;\n'+s.vertexShader.replace('#include <uv_vertex>','vUv=(modelMatrix*vec4(position,1.)).xz*.22;').replace('#include <fog_vertex>','#include <fog_vertex>\nvR=rM*modelMatrix*vec4(transformed,1.);');
            s.fragmentShader='uniform float rK;uniform sampler2D tR;varying vec4 vR;\n'+s.fragmentShader.replace('#include <fog_fragment>',
             'float wet='+(water?'.75':'smoothstep(.8,.68,texture2D(map,vUv*.13).r)*.55')+';vec2 q=vR.xy/vR.w+(texture2D(normalMap,vUv*.7).xy-.5)*.025;gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(tR,q).rgb,wet*rK);\n#include <fog_fragment>')}}}
-         if(m!==o&&m.isMeshPhysicalMaterial){var F=fxTex();if(!FXC.noise)m.map=F.c;if(!FXC.normal)m.normalMap=F.n;if(!FXC.rough)m.roughnessMap=F.r;if(!FXC.coat)m.clearcoat=0}
+         if(m!==o&&(m.isMeshStandardMaterial||m.isMeshPhongMaterial)){var F=fxTex();if(!FXC.noise)m.map=F.c;if(!FXC.normal)m.normalMap=F.n;if(!FXC.rough){if(m.isMeshPhongMaterial)m.specularMap=F.r;else m.roughnessMap=F.r}if(!FXC.coat)m.clearcoat=0}
          X.m.set(k,m);return m}
         function mxPine(){var P_=[],U_=[];[[1.85,1.8,-2.25],[1.5,1.7,-1.15],[1.15,1.6,-.1],[.75,1.5,.95]].forEach(function(d,i){
          var c=new T.ConeGeometry(d[0],d[1],11,2,true).toNonIndexed(),a=c.attributes.position,u=c.attributes.uv;
@@ -3234,8 +3237,9 @@ jobs:
          catch(e){console.warn('MAX',e);R.setRenderTarget(null);if(!mxBad&&full)mxBad=true;else{MX=false;mxOff();mxLabel()}}}
         function mxOff(){if(R.toneMapping){R.toneMapping=T.NoToneMapping;S.traverse(function(o){if(o.material)o.material.needsUpdate=true})}if(!X)return;mxSky(false);mxDecor(false);mxApply(false);R.shadowMap.enabled=false;R.shadowMap.autoUpdate=true;sun.castShadow=false;shadowMat.opacity=.32;R.setRenderTarget(null)}
         var mxB=document.createElement('button');mxB.type='button';mxB.className='btn btn-dark';
-        function mxLabel(){mxB.textContent='🎨 الغرافيك: '+(MX?'MAX':'العادي')}
-        cv.addEventListener('webglcontextlost',function(e){e.preventDefault();if(MX){localStorage.setItem('lg_gfx','normal');location.reload()}});
+        function mxLabel(){mxB.textContent='🎨 الغرافيك: '+(MX?'MAX 2':'العادي')}
+        if(localStorage.getItem('lg_maxfail')){localStorage.removeItem('lg_maxfail');setTimeout(function(){alert('توقف MAX لأن ذاكرة رسوميات الجهاز لم تكفِ، فعدنا إلى العادي. أطفئ High Poly وPlanar Reflection ثم جرّب مجدداً.')},800)}
+        cv.addEventListener('webglcontextlost',function(e){e.preventDefault();if(MX){localStorage.setItem('lg_gfx','normal');localStorage.setItem('lg_maxfail','1');location.reload()}});
         mxB.onclick=function(){MX=!MX;localStorage.setItem('lg_gfx',MX?'max':'normal');mxLabel();
          mxOff();if(mxHud)mxHud.style.display='none';mxLv=-1;mxBad=false;mxN=0;if(X)X.t=0;size()};
         mxLabel();$('ms-exit').parentNode.appendChild(mxB);
