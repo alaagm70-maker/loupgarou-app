@@ -1468,7 +1468,7 @@ jobs:
         var _r2=render2;render2=function(){zoomUI();walkFx();var f=C.fov;
          if(zm>1){C.fov=2*Math.atan(Math.tan(f*Math.PI/360)/zm)*180/Math.PI;C.updateProjectionMatrix()}
          _r2.apply(this,arguments);if(zm>1){C.fov=f;C.updateProjectionMatrix()}};
-        var alt=0,air=false,up=0,fbtn,mt,mtk,mfar;
+        var alt=0,air=false,flyDir=0,fbtn,mt,mtk,mfar;
         function mountains(){var cx=Math.round(P.x/20)*20,cz=Math.round(P.z/20)*20,k=cx+','+cz;if(mt&&mt.parent===S&&k===mtk)return;mtk=k;if(mt){S.remove(mt);mt.geometry.dispose()}
          var g=new T.RingGeometry(105,185,120,10);g.rotateX(-Math.PI/2);var p=g.attributes.position,col=[],c=new T.Color();
          for(var i=0;i<p.count;i++){var x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z),w=x+cx,v=z+cz,n=Math.abs(Math.sin(w*.045+Math.sin(v*.03)*2))*.6+Math.abs(Math.sin(v*.083+w*.051))*.3+Math.abs(Math.sin(w*.23-v*.19))*.1,y=Math.sin(Math.PI*(r-105)/80)*n*48;p.setXYZ(i,x,y-.5,z);c.set(y>30?0xc9d6e6:y>14?0x5d708c:0x4a6275);col.push(c.r,c.g,c.b)}
@@ -1476,12 +1476,12 @@ jobs:
         function flyUI(){if(fbtn)return;fbtn=document.createElement('div');fbtn.style.cssText='position:absolute;left:58px;top:42%;z-index:5;display:flex;flex-direction:column;gap:6px';
          ['🕊','▲','▼'].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;b.style.cssText='width:40px;height:40px;border-radius:50%;touch-action:none';
           if(!i)b.onclick=function(){air=!air;if(air){alt=Math.max(P.y,6);say('✈️ طيران: ▲ للصعود إلى الفضاء')}};
-          else{b.onpointerdown=function(){up=i===1?1:-1};b.onpointerup=b.onpointerleave=b.onpointercancel=function(){up=0}}fbtn.appendChild(b)});ui.appendChild(fbtn)}
+          else{b.onpointerdown=function(){flyDir=i===1?1:-1};b.onpointerup=b.onpointerleave=b.onpointercancel=function(){flyDir=0}}fbtn.appendChild(b)});ui.appendChild(fbtn)}
         addEventListener('keydown',function(e){if(window.lgMission&&!paused&&e.code==='KeyF'){air=!air;if(air)alt=Math.max(P.y,6)}},true);
         var _step=step;step=function(dt){flyUI();if(air&&!paused&&!P.dying){P.vy=0;P.y=alt}_step(dt);if(paused||!P||P.dying)return;mountains();
-         if(!air)return;var d=up||(keys.Space?1:0)-(keys.KeyV?1:0);alt=Math.max(0,alt+d*(8+alt*.6)*dt);P.y=alt;P.vy=0;C.position.y=alt+(P.eye||1.7);
+         if(!air)return;var d=flyDir||(keys.Space?1:0)-(keys.KeyV?1:0);alt=Math.max(0,alt+d*(8+alt*.6)*dt);P.y=alt;P.vy=0;C.position.y=alt+(P.eye||1.7);
          mfar=mfar||{c:C.far,f:S.fog.far};C.far=mfar.c+alt*8;S.fog.far=mfar.f+alt*8;C.updateProjectionMatrix();
-         if(alt>150&&window.lgSpace){paused=true;keys={};up=0;window.lgMission=false;window.lgSpace(function(){window.lgMission=true;paused=false;alt=120;last=performance.now()})}};
+         if(alt>150&&window.lgSpace){paused=true;keys={};flyDir=0;window.lgMission=false;window.lgSpace(function(){window.lgMission=true;paused=false;alt=120;last=performance.now()})}};
         function open_(){
          if(!window.THREE){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=open_;s.onerror=function(){s.remove();alert('تعذر تحميل محرك 3D، تحقق من الإنترنت')};document.head.appendChild(s);return}
          window.lgMission=true;var SO=window.Capacitor&&Capacitor.Plugins.ScreenOrientation;if(SO)SO.lock({orientation:'landscape'}).catch(function(){});ui.style.display='block';ui.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);
@@ -3268,7 +3268,7 @@ jobs:
         var _r2=render2;render2=function(){zoomUI();walkFx();var f=C.fov;
          if(zm>1){C.fov=2*Math.atan(Math.tan(f*Math.PI/360)/zm)*180/Math.PI;C.updateProjectionMatrix()}
          _r2.apply(this,arguments);if(zm>1){C.fov=f;C.updateProjectionMatrix()}};
-        var alt=0,air=false,up=0,fbtn,mt,mtk,mfar;
+        var alt=0,air=false,flyDir=0,fbtn,mt,mtk,mfar;
         function mountains(){var cx=Math.round(P.x/20)*20,cz=Math.round(P.z/20)*20,k=cx+','+cz;if(mt&&mt.parent===S&&k===mtk)return;mtk=k;if(mt){S.remove(mt);mt.geometry.dispose()}
          var g=new T.RingGeometry(105,185,120,10);g.rotateX(-Math.PI/2);var p=g.attributes.position,col=[],c=new T.Color();
          for(var i=0;i<p.count;i++){var x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z),w=x+cx,v=z+cz,n=Math.abs(Math.sin(w*.045+Math.sin(v*.03)*2))*.6+Math.abs(Math.sin(v*.083+w*.051))*.3+Math.abs(Math.sin(w*.23-v*.19))*.1,y=Math.sin(Math.PI*(r-105)/80)*n*48;p.setXYZ(i,x,y-.5,z);c.set(y>30?0xc9d6e6:y>14?0x5d708c:0x4a6275);col.push(c.r,c.g,c.b)}
@@ -3276,12 +3276,12 @@ jobs:
         function flyUI(){if(fbtn)return;fbtn=document.createElement('div');fbtn.style.cssText='position:absolute;left:58px;top:42%;z-index:5;display:flex;flex-direction:column;gap:6px';
          ['🕊','▲','▼'].forEach(function(t,i){var b=document.createElement('button');b.textContent=t;b.style.cssText='width:40px;height:40px;border-radius:50%;touch-action:none';
           if(!i)b.onclick=function(){air=!air;if(air){alt=Math.max(P.y,6);say('✈️ طيران: ▲ للصعود إلى الفضاء')}};
-          else{b.onpointerdown=function(){up=i===1?1:-1};b.onpointerup=b.onpointerleave=b.onpointercancel=function(){up=0}}fbtn.appendChild(b)});ui.appendChild(fbtn)}
+          else{b.onpointerdown=function(){flyDir=i===1?1:-1};b.onpointerup=b.onpointerleave=b.onpointercancel=function(){flyDir=0}}fbtn.appendChild(b)});ui.appendChild(fbtn)}
         addEventListener('keydown',function(e){if(window.lgMission&&!paused&&e.code==='KeyF'){air=!air;if(air)alt=Math.max(P.y,6)}},true);
         var _step=step;step=function(dt){flyUI();if(air&&!paused&&!P.dying){P.vy=0;P.y=alt}_step(dt);if(paused||!P||P.dying)return;mountains();
-         if(!air)return;var d=up||(keys.Space?1:0)-(keys.KeyV?1:0);alt=Math.max(0,alt+d*(8+alt*.6)*dt);P.y=alt;P.vy=0;C.position.y=alt+(P.eye||1.7);
+         if(!air)return;var d=flyDir||(keys.Space?1:0)-(keys.KeyV?1:0);alt=Math.max(0,alt+d*(8+alt*.6)*dt);P.y=alt;P.vy=0;C.position.y=alt+(P.eye||1.7);
          mfar=mfar||{c:C.far,f:S.fog.far};C.far=mfar.c+alt*8;S.fog.far=mfar.f+alt*8;C.updateProjectionMatrix();
-         if(alt>150&&window.lgSpace){paused=true;keys={};up=0;window.lgMission=false;window.lgSpace(function(){window.lgMission=true;paused=false;alt=120;last=performance.now()})}};
+         if(alt>150&&window.lgSpace){paused=true;keys={};flyDir=0;window.lgMission=false;window.lgSpace(function(){window.lgMission=true;paused=false;alt=120;last=performance.now()})}};
         function open_(){
          if(!window.THREE){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=open_;s.onerror=function(){s.remove();alert('تعذر تحميل محرك 3D، تحقق من الإنترنت')};document.head.appendChild(s);return}
          window.lgMission=true;var SO=window.Capacitor&&Capacitor.Plugins.ScreenOrientation;if(SO)SO.lock({orientation:'landscape'}).catch(function(){});ui.style.display='block';ui.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);
