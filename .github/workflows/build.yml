@@ -1238,6 +1238,13 @@ jobs:
           o.material=e.m;if(e.g)o.geometry=e.g;o.castShadow=false;if(e.tiny)o.visible=false})}
         function lodRestore(){lodList.forEach(function(e){var o=e.o;o.material=e.om;o.geometry=e.og;o.visible=e.v;o.castShadow=e.s})}
         function render2(){if(!MX&&T.ACESFilmicToneMapping){R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=CFG.exp/100}lodApply();try{render2_()}finally{lodRestore()}}
+        /* ═══ زر مستقل لكل مؤثر من مؤثرات MAX ═══ */
+        var FXC={noise:1,normal:1,rough:1,ao:1,sun:1,poly:1,coat:1,reflect:1,vfog:1,bloom:1,aces:1,mbk:1};
+        try{Object.assign(FXC,JSON.parse(localStorage.getItem('lg_fx')||'{}'))}catch(e){}
+        var fxFlat=null;
+        function fxTex(){if(fxFlat)return fxFlat;function t(r,g,b){var x=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1,T.RGBAFormat);x.wrapS=x.wrapT=T.RepeatWrapping;x.needsUpdate=true;return x}
+         return fxFlat={c:t(255,255,255),n:t(128,128,255),r:t(255,255,255)}}
+        function fxRefresh(){if(!MX||!X||!S)return;mxOff();X.m.clear();mxN=0}   // تُعاد الخامات بالاختيارات الجديدة
         function hud(){if(!P||P.story)return;inv();var w=W[cur]||{},o=own[cur];
          $('ms-task').innerHTML='🎯 المهمة '+num()+(localStorage.getItem('lg_premium')?' 👑':'')+'<br>'+M.s+'<br>'+(M.t==='survive'?Math.floor(P.time):done)+' / '+goal+(M.t==='defend'?'<br>🏠 '+houses.length+' · 🧱 '+P.wood:'');
          $('ms-hp').textContent='❤️ '+Math.max(0,Math.ceil(P.hp))+' / 200';
@@ -1416,25 +1423,25 @@ jobs:
          X.q=new T.Mesh(new T.PlaneGeometry(2,2));X.q.frustumCulled=false;X.sc.add(X.q);
          X.bright=mxPass('uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*max(l-'+(hdr?'1.':'.88')+',0.)/max(l,.001),1.);}',{t:{value:null}});
          X.blur=mxPass('uniform sampler2D t;uniform vec2 d;void main(){vec3 s=vec3(0.);float W=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)/14.);s+=texture2D(t,v+d*float(i)).rgb*w;W+=w;}gl_FragColor=vec4(s/W,1.);}',{t:{value:null},d:{value:new T.Vector2()}});
-         X.fin=mxPass(['uniform sampler2D t,dp,bl;uniform mat4 iv,pv;uniform vec3 cp,sd,sc,fc;uniform vec2 px;uniform float time,day,mbOn;',
+         X.fin=mxPass(['uniform sampler2D t,dp,bl;uniform mat4 iv,pv;uniform vec3 cp,sd,sc,fc;uniform vec2 px;uniform float time,day,mbOn,mbK,fxAO,fxFog,fxBl,fxA;',
          'float lin(float d){return 10./(200.05-d*199.95);}',
          'float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
          'vec3 wp(vec2 u,float d){vec4 p=iv*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;}',
          'void main(){float d=texture2D(dp,v).x,z=lin(d),j=rnd(v+fract(time));vec3 W=wp(v,d);',
          // Motion Blur من حركة الكاميرا (السلاح مستثنى)
-         'vec4 o=pv*vec4(W,1.);vec2 vel=(v-(o.xy/o.w*.5+.5))*step(1.6,z);float L=length(vel);vel*=.3;L*=.3;if(L>.012)vel*=.012/L;',
+         'vec4 o=pv*vec4(W,1.);vec2 vel=(v-(o.xy/o.w*.5+.5))*step(1.6,z);float L=length(vel);vel*=.3*mbK;L*=.3*mbK;if(L>.012*mbK)vel*=.012*mbK/L;',
          'vec3 c=vec3(0.);if(mbOn>.5){for(int i=0;i<N_MB;i++)c+=texture2D(t,v-vel*(float(i)/float(N_MB-1)-.5)).rgb;c/=float(N_MB);}else c=texture2D(t,v).rgb;',
          // Ambient Occlusion
-         'float ao=0.,a=j*6.283;if(z<40.){for(int i=1;i<=N_AO;i++){a+=2.4;vec2 q=vec2(cos(a),sin(a))*px*(float(i)*42./float(N_AO))*clamp(6./z,.25,2.);float df=z-lin(texture2D(dp,v+q).x);ao+=step(.04+z*.004,df)*(1.-smoothstep(.3,1.6,df));}c*=1.-ao/float(N_AO)*.6;}',
+         'float ao=0.,a=j*6.283;if(z<40.){for(int i=1;i<=N_AO;i++){a+=2.4;vec2 q=vec2(cos(a),sin(a))*px*(float(i)*42./float(N_AO))*clamp(6./z,.25,2.);float df=z-lin(texture2D(dp,v+q).x);ao+=step(.04+z*.004,df)*(1.-smoothstep(.3,1.6,df));}c*=1.-ao/float(N_AO)*.6*fxAO;}',
          // Volumetric Fog
          'vec3 r=W-cp;float len=min(length(r),45.);r=normalize(r);float st=len/float(N_FOG),tr=1.;vec3 sum=vec3(0.);float ph=pow(max(dot(r,sd),0.),6.);',
          'for(int i=0;i<N_FOG;i++){vec3 p=cp+r*st*(float(i)+j);float n=sin(p.x*.23+time*.3)*sin(p.z*.19-time*.2)+.5*sin((p.x+p.z)*.61);',
          'float den=.022*exp(-max(p.y,0.)*.38)*max(.15,1.+n);float k=exp(-den*st);sum+=tr*(1.-k)*(fc+sc*ph*.5);tr*=k;}',
-         'c=c*tr+sum+texture2D(bl,v).rgb*.28;',
+         'c=mix(c,c*tr+sum,fxFog)+texture2D(bl,v).rgb*.28*fxBl;',
          // سطوع بسيط دون ACES
          'if(z>100.){float s=max(dot(r,sd),0.);c+=day*(vec3(.10,.14,.22)*pow(s,2.)+sc*(.28*pow(s,8.)+.6*pow(s,90.)));}',
-         'c=clamp(c*.92,0.,1.);c*=1.-.25*pow(length(v-.5),2.);gl_FragColor=vec4(c,1.);}'].join('\n'),
-         {t:{value:null},dp:{value:null},bl:{value:null},iv:{value:new T.Matrix4()},pv:{value:new T.Matrix4()},cp:{value:new T.Vector3()},sd:{value:X.sun},sc:{value:new T.Color(0xffa050)},fc:{value:new T.Color()},px:{value:new T.Vector2()},time:{value:0},day:{value:1}});
+         'if(fxA>.5){c*=1.2;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}else c=clamp(c*.92,0.,1.);c*=1.-.25*pow(length(v-.5),2.);gl_FragColor=vec4(c,1.);}'].join('\n'),
+         {t:{value:null},dp:{value:null},bl:{value:null},iv:{value:new T.Matrix4()},pv:{value:new T.Matrix4()},cp:{value:new T.Vector3()},sd:{value:X.sun},sc:{value:new T.Color(0xffa050)},fc:{value:new T.Color()},px:{value:new T.Vector2()},time:{value:0},day:{value:1},mbK:{value:1},fxAO:{value:1},fxFog:{value:1},fxBl:{value:1},fxA:{value:1}});
          // خريطة بيئة لانعكاسات الـ Clear Coat
          var es=new T.Scene();es.add(new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
           fragmentShader:'varying vec3 p;void main(){vec3 n=normalize(p);vec3 c=mix(vec3(.9,.55,.3),vec3(.25,.45,.8),clamp(n.y*2.,0.,1.));if(n.y<0.)c=vec3(.12,.11,.09);c+=vec3(6.,3.5,1.5)*pow(max(dot(n,normalize(vec3(.85,.25,.45))),0.),200.);gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}'})));
@@ -1453,10 +1460,11 @@ jobs:
            normalScale:new T.Vector2(ground?.9:.35,ground?.9:.35),roughness:water?.15:ground?1:.75,metalness:o.isMeshPhongMaterial?.55:0,clearcoat:!ground&&o.isMeshPhongMaterial?1:0,clearcoatRoughness:.2,envMap:X.env,envMapIntensity:water?.6:.22});
           if(o===LM||o===TM){m.clearcoat=0;m.roughness=1;m.envMapIntensity=.1;m.side=T.DoubleSide;m.normalScale.set(.8,.8)}
           if(eye){m.emissive.setHex(hex);m.emissiveIntensity=5}
-          if(ground){m.customProgramCacheKey=function(){return 'mxground'+(water?1:0)};m.onBeforeCompile=function(s){s.uniforms.tR={value:X.refl.texture};s.uniforms.rM=X.rm;
+          if(ground){m.customProgramCacheKey=function(){return 'mxground'+(water?1:0)};m.onBeforeCompile=function(s){s.uniforms.tR={value:X.refl.texture};s.uniforms.rM=X.rm;s.uniforms.rK=X.rk||(X.rk={value:1});X.rk.value=FXC.reflect;
            s.vertexShader='uniform mat4 rM;varying vec4 vR;\n'+s.vertexShader.replace('#include <uv_vertex>','vUv=(modelMatrix*vec4(position,1.)).xz*.22;').replace('#include <fog_vertex>','#include <fog_vertex>\nvR=rM*modelMatrix*vec4(transformed,1.);');
-           s.fragmentShader='uniform sampler2D tR;varying vec4 vR;\n'+s.fragmentShader.replace('#include <fog_fragment>',
-            'float wet='+(water?'.75':'smoothstep(.8,.68,texture2D(map,vUv*.13).r)*.55')+';vec2 q=vR.xy/vR.w+(texture2D(normalMap,vUv*.7).xy-.5)*.025;gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(tR,q).rgb,wet);\n#include <fog_fragment>')}}}
+           s.fragmentShader='uniform float rK;uniform sampler2D tR;varying vec4 vR;\n'+s.fragmentShader.replace('#include <fog_fragment>',
+            'float wet='+(water?'.75':'smoothstep(.8,.68,texture2D(map,vUv*.13).r)*.55')+';vec2 q=vR.xy/vR.w+(texture2D(normalMap,vUv*.7).xy-.5)*.025;gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(tR,q).rgb,wet*rK);\n#include <fog_fragment>')}}}
+         if(m!==o&&m.isMeshPhysicalMaterial){var F=fxTex();if(!FXC.noise)m.map=F.c;if(!FXC.normal)m.normalMap=F.n;if(!FXC.rough)m.roughnessMap=F.r;if(!FXC.coat)m.clearcoat=0}
          X.m.set(k,m);return m}
         function mxPine(){var P_=[],U_=[];[[1.85,1.8,-2.25],[1.5,1.7,-1.15],[1.15,1.6,-.1],[.75,1.5,.95]].forEach(function(d,i){
          var c=new T.ConeGeometry(d[0],d[1],11,2,true).toNonIndexed(),a=c.attributes.position,u=c.attributes.uv;
@@ -1486,7 +1494,7 @@ jobs:
          if(u.om||u.mxk||!m.color||m===shadowMat||m.depthTest===false)return;
          var lit=m.isMeshLambertMaterial||m.isMeshPhongMaterial,gr=lit&&o.geometry.type==='PlaneGeometry';
          u.om=m;u.og=o.geometry;if(o.geometry===LG)o.rotation.y=o.position.x*7.3+o.position.z*3.1;o.material=mxMaterial(m,gr,gr&&Math.abs(o.position.y-.03)<.001);
-         if(lit){if(!gr)o.geometry=mxGeo(o.geometry);o.castShadow=!gr;o.receiveShadow=true}})}
+         if(lit){if(!gr&&FXC.poly)o.geometry=mxGeo(o.geometry);o.castShadow=!gr;o.receiveShadow=true}})}
         function mxDraw(mat,to){X.q.material=mat;R.setRenderTarget(to);R.render(X.sc,X.cam)}
         function mxRender(){
          if(!X)mxInit();
@@ -1495,12 +1503,12 @@ jobs:
          R.getDrawingBufferSize(X.size);var w=X.size.x,h=X.size.y;
          if(X.main.width!==w||X.main.height!==h){X.main.setSize(w,h);X.refl.setSize(w>>1,h>>1);X.a.setSize(w>>2,h>>2);X.b.setSize(w>>2,h>>2)}
          // شمس منخفضة بظلال (الكود الأصلي يعيد ضبط الشدة كل إطار)
-         var day=sun.intensity;X.sun.set(.85,.28,.45).normalize();
+         var day=sun.intensity;X.sun.set(.85,FXC.sun?.28:1.6,.45).normalize();if(X.rk)X.rk.value=FXC.reflect;
          if(!sun.castShadow){sun.castShadow=true;sun.shadow.mapSize.set(MXQ[mxLv].sh,MXQ[mxLv].sh);var sc=sun.shadow.camera;sc.left=sc.bottom=-28;sc.right=sc.top=28;sc.far=100;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03}
          sun.position.set(P.x,0,P.z).addScaledVector(X.sun,45);sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
-         sun.color.setHex(0xffad66);sun.intensity=day*1.5;hemi.intensity*=.65;var orb=sky.userData.orb;orb.position.copy(X.sun).multiplyScalar(130);orb.material.color.multiplyScalar(2);mxSky(true);X.fin.uniforms.day.value=Math.min(1,day*1.6);
+         sun.color.setHex(FXC.sun?0xffad66:0xfff2e0);sun.intensity=day*(FXC.sun?1.5:1.2);hemi.intensity*=.65;var orb=sky.userData.orb;orb.position.copy(X.sun).multiplyScalar(130);orb.material.color.multiplyScalar(2);mxSky(true);X.fin.uniforms.day.value=Math.min(1,day*1.6);
          // Planar Reflection
-         if(mxN%MXQ[mxLv].ref===1||MXQ[mxLv].ref===1){
+         if(FXC.reflect&&(mxN%MXQ[mxLv].ref===1||MXQ[mxLv].ref===1)){
          C.updateMatrixWorld();var mc=X.mc,f=fwd();mc.position.set(C.position.x,-C.position.y,C.position.z);mc.up.set(0,1,0).applyQuaternion(C.quaternion);mc.up.y*=-1;
          mc.lookAt(C.position.x+f.x,-C.position.y-f.y,C.position.z+f.z);mc.projectionMatrix.copy(C.projectionMatrix);mc.updateMatrixWorld();
          X.rm.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse);
@@ -1512,7 +1520,7 @@ jobs:
          for(var i=1;i<=1;i++){X.blur.uniforms.t.value=X.a.texture;X.blur.uniforms.d.value.set(i*5/innerWidth,0);mxDraw(X.blur,X.b);X.blur.uniforms.t.value=X.b.texture;X.blur.uniforms.d.value.set(0,i*5/innerHeight);mxDraw(X.blur,X.a)}
          var U=X.fin.uniforms,vp=new T.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);
          U.t.value=X.main.texture;U.dp.value=X.main.depthTexture;U.bl.value=X.a.texture;U.iv.value.copy(vp).invert();U.pv.value.copy(X.prev);U.cp.value.copy(C.position);
-         U.fc.value.copy(S.fog.color);U.px.value.set(1.25/innerWidth,1.25/innerHeight);U.time.value=P.time;(U.mbOn||(U.mbOn={value:0})).value=mbOn?1:0;mxDraw(X.fin,null);X.prev.copy(vp)}
+         U.fc.value.copy(S.fog.color);U.px.value.set(1.25/innerWidth,1.25/innerHeight);U.time.value=P.time;(U.mbOn||(U.mbOn={value:0})).value=mbOn?1:0;U.mbK.value=FXC.mbk;U.fxAO.value=FXC.ao;U.fxFog.value=FXC.vfog;U.fxBl.value=FXC.bloom;U.fxA.value=FXC.aces;mxDraw(X.fin,null);X.prev.copy(vp)}
         // مسار احتياطي للأجهزة التي لا تدعم المعالجة اللاحقة: خامات MAX + ACES + بيئة
         // عشب وزهور وصنوبر لوضع الإنقاذ: العشب كله برسمة واحدة (Instancing)
         var mxG=null,mxFl=null,mxAt='';
@@ -1550,21 +1558,6 @@ jobs:
         function mbLabel(){mbB.textContent='💨 ضبابية الحركة (MAX): '+(mbOn?'مفعّلة':'مطفأة')}
         mbB.onclick=function(){mbOn=!mbOn;localStorage.setItem('lg_mb',mbOn?'1':'0');mbLabel()};
         mbLabel();
-        var MX_FX_DEF={noise:1,normal:1,rough:1,ao:1,sun:1,poly:1,coat:1,refl:1,fog:1,mb:localStorage.getItem('lg_mb')==='1',bloom:1,aces:1};
-        var MX_FX=Object.assign({},MX_FX_DEF);
-        try{Object.assign(MX_FX,JSON.parse(localStorage.getItem('lg_mx_fx')||'{}'))}catch(e){}
-        var MX_FX_LBL=[
-         ['noise','Procedural Noise'],['normal','Normal Mapping'],['rough','Roughness Map'],
-         ['ao','Ambient Occlusion'],['sun','A Low Sun'],['poly','High Poly Mesh'],
-         ['coat','Clear Coat'],['refl','Planer Reflection'],['fog','Volumetric Fog'],
-         ['mb','Motion Blur'],['bloom','Emmesive Bloom'],['aces','ACES Filmic Tone Mapping']
-        ];
-        function mxFxSave(){
-         localStorage.setItem('lg_mx_fx',JSON.stringify(MX_FX));
-         localStorage.setItem('lg_mb',MX_FX.mb?'1':'0');
-         mbOn=!!MX_FX.mb;
-         if(X){X.m.clear();X.g={};mxN=0}
-        }
         /* ═══ إعدادات الغرافيك ═══ */
         (function(){
          var box=document.createElement('div');box.id='ms-cfg';
@@ -1584,20 +1577,20 @@ jobs:
          slider('الضباب (الوضع العادي)','fog',0,100,10,'٪');
          slider('السطوع (الوضع العادي)','exp',80,200,5,'٪');
          inner.appendChild(mxB);inner.appendChild(mbB);mxB.style.cssText=mbB.style.cssText='width:100%;height:auto;padding:11px;border-radius:99px';
-         var fxTitle=document.createElement('div');
-         fxTitle.textContent='✨ مؤثرات MAX (12)';
-         fxTitle.style.cssText='font-weight:700;color:#f1c40f;margin-top:6px';
-         inner.appendChild(fxTitle);
-         MX_FX_LBL.forEach(function(it){
-          var k=it[0],lbl=it[1];
-          var b=btn('',function(){MX_FX[k]=!MX_FX[k];mxFxSave();syncFx()});
-          function syncFx(){b.textContent=(MX_FX[k]?'✅ ':'⬜ ')+lbl;b.style.borderColor=MX_FX[k]?'#f1c40f':'#fff8'}
-          syncFx();
-         });
-         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');localStorage.removeItem('lg_mx_fx');localStorage.removeItem('lg_mb');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
+         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
          btn('رجوع',function(){box.style.display='none'});
          var open=document.createElement('button');open.type='button';open.textContent='⚙️ إعدادات الغرافيك';open.onclick=function(){box.style.display='block'};
          $('ms-exit').parentNode.insertBefore(open,$('ms-exit'));
+        })();
+        (function(){
+         var cfg=$('ms-cfg');if(!cfg)return;var inner=cfg.firstChild,before=inner.lastChild&&inner.lastChild.previousSibling;
+         function put(el){before?inner.insertBefore(el,before):inner.appendChild(el)}
+         function btn(label,fn){var b=document.createElement('button');b.type='button';b.style.cssText='width:100%;height:auto;padding:10px;border-radius:99px';b.onclick=function(){fn();label(b)};label(b);put(b)}
+         var h=document.createElement('h3');h.textContent='✨ مؤثرات MAX';put(h);
+         [['noise','Procedural Noise'],['normal','Normal Mapping'],['rough','Roughness Map'],['ao','Ambient Occlusion'],['sun','Low Sun'],['poly','High Poly Mesh'],['coat','Clear Coat'],['reflect','Planar Reflection'],['vfog','Volumetric Fog'],['bloom','Emissive Bloom'],['aces','ACES Filmic']].forEach(function(d){
+          btn(function(b){b.textContent=(FXC[d[0]]?'✅ ':'⬜ ')+d[1];b.style.opacity=FXC[d[0]]?1:.55},function(){FXC[d[0]]=FXC[d[0]]?0:1;localStorage.setItem('lg_fx',JSON.stringify(FXC));fxRefresh()})});
+         put(mbB);
+         btn(function(b){b.textContent='💨 قوة ضبابية الحركة: '+(FXC.mbk>1?'زائدة':'عادية')},function(){FXC.mbk=FXC.mbk>1?1:2.5;localStorage.setItem('lg_fx',JSON.stringify(FXC))});
         })();
         function cfgApply(){
          localStorage.setItem('lg_cfg',JSON.stringify(CFG));SEE=CFG.see;VIEW=CFG.view;
@@ -2930,6 +2923,13 @@ jobs:
           o.material=e.m;if(e.g)o.geometry=e.g;o.castShadow=false;if(e.tiny)o.visible=false})}
         function lodRestore(){lodList.forEach(function(e){var o=e.o;o.material=e.om;o.geometry=e.og;o.visible=e.v;o.castShadow=e.s})}
         function render2(){if(!MX&&T.ACESFilmicToneMapping){R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=CFG.exp/100}lodApply();try{render2_()}finally{lodRestore()}}
+        /* ═══ زر مستقل لكل مؤثر من مؤثرات MAX ═══ */
+        var FXC={noise:1,normal:1,rough:1,ao:1,sun:1,poly:1,coat:1,reflect:1,vfog:1,bloom:1,aces:1,mbk:1};
+        try{Object.assign(FXC,JSON.parse(localStorage.getItem('lg_fx')||'{}'))}catch(e){}
+        var fxFlat=null;
+        function fxTex(){if(fxFlat)return fxFlat;function t(r,g,b){var x=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1,T.RGBAFormat);x.wrapS=x.wrapT=T.RepeatWrapping;x.needsUpdate=true;return x}
+         return fxFlat={c:t(255,255,255),n:t(128,128,255),r:t(255,255,255)}}
+        function fxRefresh(){if(!MX||!X||!S)return;mxOff();X.m.clear();mxN=0}   // تُعاد الخامات بالاختيارات الجديدة
         function hud(){if(!P||P.story)return;inv();var w=W[cur]||{},o=own[cur];
          $('ms-task').innerHTML='🎯 المهمة '+num()+(localStorage.getItem('lg_premium')?' 👑':'')+'<br>'+M.s+'<br>'+(M.t==='survive'?Math.floor(P.time):done)+' / '+goal+(M.t==='defend'?'<br>🏠 '+houses.length+' · 🧱 '+P.wood:'');
          $('ms-hp').textContent='❤️ '+Math.max(0,Math.ceil(P.hp))+' / 200';
@@ -3108,25 +3108,25 @@ jobs:
          X.q=new T.Mesh(new T.PlaneGeometry(2,2));X.q.frustumCulled=false;X.sc.add(X.q);
          X.bright=mxPass('uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*max(l-'+(hdr?'1.':'.88')+',0.)/max(l,.001),1.);}',{t:{value:null}});
          X.blur=mxPass('uniform sampler2D t;uniform vec2 d;void main(){vec3 s=vec3(0.);float W=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)/14.);s+=texture2D(t,v+d*float(i)).rgb*w;W+=w;}gl_FragColor=vec4(s/W,1.);}',{t:{value:null},d:{value:new T.Vector2()}});
-         X.fin=mxPass(['uniform sampler2D t,dp,bl;uniform mat4 iv,pv;uniform vec3 cp,sd,sc,fc;uniform vec2 px;uniform float time,day,mbOn;',
+         X.fin=mxPass(['uniform sampler2D t,dp,bl;uniform mat4 iv,pv;uniform vec3 cp,sd,sc,fc;uniform vec2 px;uniform float time,day,mbOn,mbK,fxAO,fxFog,fxBl,fxA;',
          'float lin(float d){return 10./(200.05-d*199.95);}',
          'float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}',
          'vec3 wp(vec2 u,float d){vec4 p=iv*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;}',
          'void main(){float d=texture2D(dp,v).x,z=lin(d),j=rnd(v+fract(time));vec3 W=wp(v,d);',
          // Motion Blur من حركة الكاميرا (السلاح مستثنى)
-         'vec4 o=pv*vec4(W,1.);vec2 vel=(v-(o.xy/o.w*.5+.5))*step(1.6,z);float L=length(vel);vel*=.3;L*=.3;if(L>.012)vel*=.012/L;',
+         'vec4 o=pv*vec4(W,1.);vec2 vel=(v-(o.xy/o.w*.5+.5))*step(1.6,z);float L=length(vel);vel*=.3*mbK;L*=.3*mbK;if(L>.012*mbK)vel*=.012*mbK/L;',
          'vec3 c=vec3(0.);if(mbOn>.5){for(int i=0;i<N_MB;i++)c+=texture2D(t,v-vel*(float(i)/float(N_MB-1)-.5)).rgb;c/=float(N_MB);}else c=texture2D(t,v).rgb;',
          // Ambient Occlusion
-         'float ao=0.,a=j*6.283;if(z<40.){for(int i=1;i<=N_AO;i++){a+=2.4;vec2 q=vec2(cos(a),sin(a))*px*(float(i)*42./float(N_AO))*clamp(6./z,.25,2.);float df=z-lin(texture2D(dp,v+q).x);ao+=step(.04+z*.004,df)*(1.-smoothstep(.3,1.6,df));}c*=1.-ao/float(N_AO)*.6;}',
+         'float ao=0.,a=j*6.283;if(z<40.){for(int i=1;i<=N_AO;i++){a+=2.4;vec2 q=vec2(cos(a),sin(a))*px*(float(i)*42./float(N_AO))*clamp(6./z,.25,2.);float df=z-lin(texture2D(dp,v+q).x);ao+=step(.04+z*.004,df)*(1.-smoothstep(.3,1.6,df));}c*=1.-ao/float(N_AO)*.6*fxAO;}',
          // Volumetric Fog
          'vec3 r=W-cp;float len=min(length(r),45.);r=normalize(r);float st=len/float(N_FOG),tr=1.;vec3 sum=vec3(0.);float ph=pow(max(dot(r,sd),0.),6.);',
          'for(int i=0;i<N_FOG;i++){vec3 p=cp+r*st*(float(i)+j);float n=sin(p.x*.23+time*.3)*sin(p.z*.19-time*.2)+.5*sin((p.x+p.z)*.61);',
          'float den=.022*exp(-max(p.y,0.)*.38)*max(.15,1.+n);float k=exp(-den*st);sum+=tr*(1.-k)*(fc+sc*ph*.5);tr*=k;}',
-         'c=c*tr+sum+texture2D(bl,v).rgb*.28;',
+         'c=mix(c,c*tr+sum,fxFog)+texture2D(bl,v).rgb*.28*fxBl;',
          // سطوع بسيط دون ACES
          'if(z>100.){float s=max(dot(r,sd),0.);c+=day*(vec3(.10,.14,.22)*pow(s,2.)+sc*(.28*pow(s,8.)+.6*pow(s,90.)));}',
-         'c=clamp(c*.92,0.,1.);c*=1.-.25*pow(length(v-.5),2.);gl_FragColor=vec4(c,1.);}'].join('\n'),
-         {t:{value:null},dp:{value:null},bl:{value:null},iv:{value:new T.Matrix4()},pv:{value:new T.Matrix4()},cp:{value:new T.Vector3()},sd:{value:X.sun},sc:{value:new T.Color(0xffa050)},fc:{value:new T.Color()},px:{value:new T.Vector2()},time:{value:0},day:{value:1}});
+         'if(fxA>.5){c*=1.2;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);}else c=clamp(c*.92,0.,1.);c*=1.-.25*pow(length(v-.5),2.);gl_FragColor=vec4(c,1.);}'].join('\n'),
+         {t:{value:null},dp:{value:null},bl:{value:null},iv:{value:new T.Matrix4()},pv:{value:new T.Matrix4()},cp:{value:new T.Vector3()},sd:{value:X.sun},sc:{value:new T.Color(0xffa050)},fc:{value:new T.Color()},px:{value:new T.Vector2()},time:{value:0},day:{value:1},mbK:{value:1},fxAO:{value:1},fxFog:{value:1},fxBl:{value:1},fxA:{value:1}});
          // خريطة بيئة لانعكاسات الـ Clear Coat
          var es=new T.Scene();es.add(new T.Mesh(new T.SphereGeometry(10,32,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
           fragmentShader:'varying vec3 p;void main(){vec3 n=normalize(p);vec3 c=mix(vec3(.9,.55,.3),vec3(.25,.45,.8),clamp(n.y*2.,0.,1.));if(n.y<0.)c=vec3(.12,.11,.09);c+=vec3(6.,3.5,1.5)*pow(max(dot(n,normalize(vec3(.85,.25,.45))),0.),200.);gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}'})));
@@ -3145,10 +3145,11 @@ jobs:
            normalScale:new T.Vector2(ground?.9:.35,ground?.9:.35),roughness:water?.15:ground?1:.75,metalness:o.isMeshPhongMaterial?.55:0,clearcoat:!ground&&o.isMeshPhongMaterial?1:0,clearcoatRoughness:.2,envMap:X.env,envMapIntensity:water?.6:.22});
           if(o===LM||o===TM){m.clearcoat=0;m.roughness=1;m.envMapIntensity=.1;m.side=T.DoubleSide;m.normalScale.set(.8,.8)}
           if(eye){m.emissive.setHex(hex);m.emissiveIntensity=5}
-          if(ground){m.customProgramCacheKey=function(){return 'mxground'+(water?1:0)};m.onBeforeCompile=function(s){s.uniforms.tR={value:X.refl.texture};s.uniforms.rM=X.rm;
+          if(ground){m.customProgramCacheKey=function(){return 'mxground'+(water?1:0)};m.onBeforeCompile=function(s){s.uniforms.tR={value:X.refl.texture};s.uniforms.rM=X.rm;s.uniforms.rK=X.rk||(X.rk={value:1});X.rk.value=FXC.reflect;
            s.vertexShader='uniform mat4 rM;varying vec4 vR;\n'+s.vertexShader.replace('#include <uv_vertex>','vUv=(modelMatrix*vec4(position,1.)).xz*.22;').replace('#include <fog_vertex>','#include <fog_vertex>\nvR=rM*modelMatrix*vec4(transformed,1.);');
-           s.fragmentShader='uniform sampler2D tR;varying vec4 vR;\n'+s.fragmentShader.replace('#include <fog_fragment>',
-            'float wet='+(water?'.75':'smoothstep(.8,.68,texture2D(map,vUv*.13).r)*.55')+';vec2 q=vR.xy/vR.w+(texture2D(normalMap,vUv*.7).xy-.5)*.025;gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(tR,q).rgb,wet);\n#include <fog_fragment>')}}}
+           s.fragmentShader='uniform float rK;uniform sampler2D tR;varying vec4 vR;\n'+s.fragmentShader.replace('#include <fog_fragment>',
+            'float wet='+(water?'.75':'smoothstep(.8,.68,texture2D(map,vUv*.13).r)*.55')+';vec2 q=vR.xy/vR.w+(texture2D(normalMap,vUv*.7).xy-.5)*.025;gl_FragColor.rgb=mix(gl_FragColor.rgb,texture2D(tR,q).rgb,wet*rK);\n#include <fog_fragment>')}}}
+         if(m!==o&&m.isMeshPhysicalMaterial){var F=fxTex();if(!FXC.noise)m.map=F.c;if(!FXC.normal)m.normalMap=F.n;if(!FXC.rough)m.roughnessMap=F.r;if(!FXC.coat)m.clearcoat=0}
          X.m.set(k,m);return m}
         function mxPine(){var P_=[],U_=[];[[1.85,1.8,-2.25],[1.5,1.7,-1.15],[1.15,1.6,-.1],[.75,1.5,.95]].forEach(function(d,i){
          var c=new T.ConeGeometry(d[0],d[1],11,2,true).toNonIndexed(),a=c.attributes.position,u=c.attributes.uv;
@@ -3178,7 +3179,7 @@ jobs:
          if(u.om||u.mxk||!m.color||m===shadowMat||m.depthTest===false)return;
          var lit=m.isMeshLambertMaterial||m.isMeshPhongMaterial,gr=lit&&o.geometry.type==='PlaneGeometry';
          u.om=m;u.og=o.geometry;if(o.geometry===LG)o.rotation.y=o.position.x*7.3+o.position.z*3.1;o.material=mxMaterial(m,gr,gr&&Math.abs(o.position.y-.03)<.001);
-         if(lit){if(!gr)o.geometry=mxGeo(o.geometry);o.castShadow=!gr;o.receiveShadow=true}})}
+         if(lit){if(!gr&&FXC.poly)o.geometry=mxGeo(o.geometry);o.castShadow=!gr;o.receiveShadow=true}})}
         function mxDraw(mat,to){X.q.material=mat;R.setRenderTarget(to);R.render(X.sc,X.cam)}
         function mxRender(){
          if(!X)mxInit();
@@ -3187,12 +3188,12 @@ jobs:
          R.getDrawingBufferSize(X.size);var w=X.size.x,h=X.size.y;
          if(X.main.width!==w||X.main.height!==h){X.main.setSize(w,h);X.refl.setSize(w>>1,h>>1);X.a.setSize(w>>2,h>>2);X.b.setSize(w>>2,h>>2)}
          // شمس منخفضة بظلال (الكود الأصلي يعيد ضبط الشدة كل إطار)
-         var day=sun.intensity;X.sun.set(.85,.28,.45).normalize();
+         var day=sun.intensity;X.sun.set(.85,FXC.sun?.28:1.6,.45).normalize();if(X.rk)X.rk.value=FXC.reflect;
          if(!sun.castShadow){sun.castShadow=true;sun.shadow.mapSize.set(MXQ[mxLv].sh,MXQ[mxLv].sh);var sc=sun.shadow.camera;sc.left=sc.bottom=-28;sc.right=sc.top=28;sc.far=100;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03}
          sun.position.set(P.x,0,P.z).addScaledVector(X.sun,45);sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
-         sun.color.setHex(0xffad66);sun.intensity=day*1.5;hemi.intensity*=.65;var orb=sky.userData.orb;orb.position.copy(X.sun).multiplyScalar(130);orb.material.color.multiplyScalar(2);mxSky(true);X.fin.uniforms.day.value=Math.min(1,day*1.6);
+         sun.color.setHex(FXC.sun?0xffad66:0xfff2e0);sun.intensity=day*(FXC.sun?1.5:1.2);hemi.intensity*=.65;var orb=sky.userData.orb;orb.position.copy(X.sun).multiplyScalar(130);orb.material.color.multiplyScalar(2);mxSky(true);X.fin.uniforms.day.value=Math.min(1,day*1.6);
          // Planar Reflection
-         if(mxN%MXQ[mxLv].ref===1||MXQ[mxLv].ref===1){
+         if(FXC.reflect&&(mxN%MXQ[mxLv].ref===1||MXQ[mxLv].ref===1)){
          C.updateMatrixWorld();var mc=X.mc,f=fwd();mc.position.set(C.position.x,-C.position.y,C.position.z);mc.up.set(0,1,0).applyQuaternion(C.quaternion);mc.up.y*=-1;
          mc.lookAt(C.position.x+f.x,-C.position.y-f.y,C.position.z+f.z);mc.projectionMatrix.copy(C.projectionMatrix);mc.updateMatrixWorld();
          X.rm.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse);
@@ -3204,7 +3205,7 @@ jobs:
          for(var i=1;i<=1;i++){X.blur.uniforms.t.value=X.a.texture;X.blur.uniforms.d.value.set(i*5/innerWidth,0);mxDraw(X.blur,X.b);X.blur.uniforms.t.value=X.b.texture;X.blur.uniforms.d.value.set(0,i*5/innerHeight);mxDraw(X.blur,X.a)}
          var U=X.fin.uniforms,vp=new T.Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);
          U.t.value=X.main.texture;U.dp.value=X.main.depthTexture;U.bl.value=X.a.texture;U.iv.value.copy(vp).invert();U.pv.value.copy(X.prev);U.cp.value.copy(C.position);
-         U.fc.value.copy(S.fog.color);U.px.value.set(1.25/innerWidth,1.25/innerHeight);U.time.value=P.time;(U.mbOn||(U.mbOn={value:0})).value=mbOn?1:0;mxDraw(X.fin,null);X.prev.copy(vp)}
+         U.fc.value.copy(S.fog.color);U.px.value.set(1.25/innerWidth,1.25/innerHeight);U.time.value=P.time;(U.mbOn||(U.mbOn={value:0})).value=mbOn?1:0;U.mbK.value=FXC.mbk;U.fxAO.value=FXC.ao;U.fxFog.value=FXC.vfog;U.fxBl.value=FXC.bloom;U.fxA.value=FXC.aces;mxDraw(X.fin,null);X.prev.copy(vp)}
         // مسار احتياطي للأجهزة التي لا تدعم المعالجة اللاحقة: خامات MAX + ACES + بيئة
         // عشب وزهور وصنوبر لوضع الإنقاذ: العشب كله برسمة واحدة (Instancing)
         var mxG=null,mxFl=null,mxAt='';
@@ -3242,21 +3243,6 @@ jobs:
         function mbLabel(){mbB.textContent='💨 ضبابية الحركة (MAX): '+(mbOn?'مفعّلة':'مطفأة')}
         mbB.onclick=function(){mbOn=!mbOn;localStorage.setItem('lg_mb',mbOn?'1':'0');mbLabel()};
         mbLabel();
-        var MX_FX_DEF={noise:1,normal:1,rough:1,ao:1,sun:1,poly:1,coat:1,refl:1,fog:1,mb:localStorage.getItem('lg_mb')==='1',bloom:1,aces:1};
-        var MX_FX=Object.assign({},MX_FX_DEF);
-        try{Object.assign(MX_FX,JSON.parse(localStorage.getItem('lg_mx_fx')||'{}'))}catch(e){}
-        var MX_FX_LBL=[
-         ['noise','Procedural Noise'],['normal','Normal Mapping'],['rough','Roughness Map'],
-         ['ao','Ambient Occlusion'],['sun','A Low Sun'],['poly','High Poly Mesh'],
-         ['coat','Clear Coat'],['refl','Planer Reflection'],['fog','Volumetric Fog'],
-         ['mb','Motion Blur'],['bloom','Emmesive Bloom'],['aces','ACES Filmic Tone Mapping']
-        ];
-        function mxFxSave(){
-         localStorage.setItem('lg_mx_fx',JSON.stringify(MX_FX));
-         localStorage.setItem('lg_mb',MX_FX.mb?'1':'0');
-         mbOn=!!MX_FX.mb;
-         if(X){X.m.clear();X.g={};mxN=0}
-        }
         /* ═══ إعدادات الغرافيك ═══ */
         (function(){
          var box=document.createElement('div');box.id='ms-cfg';
@@ -3276,20 +3262,20 @@ jobs:
          slider('الضباب (الوضع العادي)','fog',0,100,10,'٪');
          slider('السطوع (الوضع العادي)','exp',80,200,5,'٪');
          inner.appendChild(mxB);inner.appendChild(mbB);mxB.style.cssText=mbB.style.cssText='width:100%;height:auto;padding:11px;border-radius:99px';
-         var fxTitle=document.createElement('div');
-         fxTitle.textContent='✨ مؤثرات MAX (12)';
-         fxTitle.style.cssText='font-weight:700;color:#f1c40f;margin-top:6px';
-         inner.appendChild(fxTitle);
-         MX_FX_LBL.forEach(function(it){
-          var k=it[0],lbl=it[1];
-          var b=btn('',function(){MX_FX[k]=!MX_FX[k];mxFxSave();syncFx()});
-          function syncFx(){b.textContent=(MX_FX[k]?'✅ ':'⬜ ')+lbl;b.style.borderColor=MX_FX[k]?'#f1c40f':'#fff8'}
-          syncFx();
-         });
-         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');localStorage.removeItem('lg_mx_fx');localStorage.removeItem('lg_mb');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
+         btn('استعادة الافتراضي',function(){localStorage.removeItem('lg_cfg');try{sessionStorage.setItem('lg_resume','1')}catch(e){}location.reload()});
          btn('رجوع',function(){box.style.display='none'});
          var open=document.createElement('button');open.type='button';open.textContent='⚙️ إعدادات الغرافيك';open.onclick=function(){box.style.display='block'};
          $('ms-exit').parentNode.insertBefore(open,$('ms-exit'));
+        })();
+        (function(){
+         var cfg=$('ms-cfg');if(!cfg)return;var inner=cfg.firstChild,before=inner.lastChild&&inner.lastChild.previousSibling;
+         function put(el){before?inner.insertBefore(el,before):inner.appendChild(el)}
+         function btn(label,fn){var b=document.createElement('button');b.type='button';b.style.cssText='width:100%;height:auto;padding:10px;border-radius:99px';b.onclick=function(){fn();label(b)};label(b);put(b)}
+         var h=document.createElement('h3');h.textContent='✨ مؤثرات MAX';put(h);
+         [['noise','Procedural Noise'],['normal','Normal Mapping'],['rough','Roughness Map'],['ao','Ambient Occlusion'],['sun','Low Sun'],['poly','High Poly Mesh'],['coat','Clear Coat'],['reflect','Planar Reflection'],['vfog','Volumetric Fog'],['bloom','Emissive Bloom'],['aces','ACES Filmic']].forEach(function(d){
+          btn(function(b){b.textContent=(FXC[d[0]]?'✅ ':'⬜ ')+d[1];b.style.opacity=FXC[d[0]]?1:.55},function(){FXC[d[0]]=FXC[d[0]]?0:1;localStorage.setItem('lg_fx',JSON.stringify(FXC));fxRefresh()})});
+         put(mbB);
+         btn(function(b){b.textContent='💨 قوة ضبابية الحركة: '+(FXC.mbk>1?'زائدة':'عادية')},function(){FXC.mbk=FXC.mbk>1?1:2.5;localStorage.setItem('lg_fx',JSON.stringify(FXC))});
         })();
         function cfgApply(){
          localStorage.setItem('lg_cfg',JSON.stringify(CFG));SEE=CFG.see;VIEW=CFG.view;
